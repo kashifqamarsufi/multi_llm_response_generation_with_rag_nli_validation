@@ -1,0 +1,71 @@
+# Core
+numpy
+pandas
+python-dotenv
+pydantic
+tqdm
+
+# LLM Communication
+ollama
+httpx
+aiohttp
+
+# Machine Learning
+torch
+transformers
+sentence-transformers
+
+# Vector Search
+faiss-cpu
+
+# Document Processing
+pypdf
+langchain-text-splitters
+
+#..........................................
+
+# Similarity & Utilities
+scikit-learn
+scipy
+
+# NLI Verification
+accelerate
+
+# API
+fastapi
+uvicorn
+
+# Frontend
+streamlit
+
+# Model Routing
+xgboost
+joblib
+
+# Logging & Monitoring
+loguru
+
+# Testing
+pytest
+
+#graph
+matplotlib
+seaborn
+plotly
+
+# Async Utilities
+asyncio        # Built into Python
+nest_asyncio   # For Streamlit compatibility
+
+# Web Retrieval
+duckduckgo-search
+
+# Knowledge Graph Visualization
+networkx
+#rag
+ddgs
+#enity
+spacy
+# use " python -m spacy download en_core_web_sm " to download english model
+
+# python3 evaluation/compare_pipeline_data.py --output-dir evaluation/results/comparison_existing_pipeline --max-questions 35

@@ -1,0 +1,770 @@
+"""
+Master Pipeline
+
+Complete orchestration of the project.
+
+Pipeline Flow
+
+User Query
+      │
+      ▼
+Generate Responses
+      │
+      ▼
+Self Consistency
+      │
+      ▼
+Response Selection
+      │
+      ▼
+Semantic Synthesis
+      │
+      ▼
+RAG Retrieval
+      │
+      ▼
+Validation
+      │
+      ▼
+Feature Engineering
+      │
+      ▼
+Decision Engine
+      │
+      ▼
+Accept
+Regenerate
+Flag
+"""
+
+import asyncio
+import time
+
+from state.pipeline_state import PipelineState
+
+from models.model_manager import ModelManager
+
+from analysis.response_selector import ResponseSelector
+
+from synthesis.synthesizer import Synthesizer
+
+from retrieval.duckduckgo_retriever import DuckDuckGoRetriever
+
+from validation.fact_validator import FactValidator
+
+from feature_engineering.feature_extractor import FeatureExtractor
+
+from decision_engine.decision_engine import DecisionEngine
+
+
+class Pipeline:
+
+    ###########################################################
+    # Constructor
+    ###########################################################
+
+    def __init__(
+
+        self,
+
+        max_attempts=3,
+
+        use_decision_engine=True
+
+    ):
+
+        self.max_attempts = max_attempts
+
+        self.use_decision_engine = use_decision_engine
+
+        # ---------------------------------------------
+        # Core Modules
+        # ---------------------------------------------
+
+        self.model_manager = ModelManager()
+
+        self.selector = ResponseSelector()
+
+        self.synthesizer = Synthesizer()
+
+        self.retriever = DuckDuckGoRetriever()
+
+        self.validator = FactValidator()
+
+        self.extractor = FeatureExtractor()
+
+        # ---------------------------------------------
+        # Decision Engine
+        # ---------------------------------------------
+
+        if self.use_decision_engine:
+
+            self.decision_engine = DecisionEngine(
+
+                max_attempts=max_attempts
+
+            )
+
+        else:
+
+            self.decision_engine = None
+
+    ###########################################################
+    # Create Pipeline State
+    ###########################################################
+
+    def create_state(
+
+        self,
+
+        query
+
+    ):
+
+        state = PipelineState()
+
+        state.query = query
+
+        state.retry_count = 0
+
+        state.start_time = time.time()
+
+        state.log("Pipeline Started")
+
+        return state
+
+    ###########################################################
+    # Run LLM Generation
+    ###########################################################
+
+    async def generate_responses(
+
+        self,
+
+        state,
+
+        num_responses=4,
+
+        temperature=0.8
+
+    ):
+
+        state.log(
+
+            "Generating Responses..."
+
+        )
+
+        state = await self.model_manager.generate_all(
+
+            state,
+
+            num_responses=num_responses,
+
+            temperature=temperature
+
+        )
+
+        return state
+
+    ###########################################################
+    # Build Retrieval Metadata
+    ###########################################################
+
+    def build_retrieval_result(
+
+        self,
+
+        documents,
+
+        context
+
+    ):
+
+        return {
+
+            "retrieval_score": 1.0 if len(documents) else 0.0,
+
+            "documents_retrieved": len(documents),
+
+            "context_length": len(context)
+
+        }
+
+    ###########################################################
+    # Convert Retrieved Documents
+    ###########################################################
+
+    def build_context(
+
+        self,
+
+        documents
+
+    ):
+
+        context = []
+
+        for doc in documents:
+
+            if doc.get("content"):
+
+                context.append(
+
+                    doc["content"]
+
+                )
+
+            elif doc.get("snippet"):
+
+                context.append(
+
+                    doc["snippet"]
+
+                )
+
+        return "\n\n".join(context)
+
+    ###########################################################
+    # Convert Validation Lists to Counts
+    ###########################################################
+
+    def prepare_validation(
+
+        self,
+
+        validation
+
+    ):
+
+        validation["matched_entity_count"] = len(
+
+            validation.get(
+
+                "matched_entities",
+
+                []
+
+            )
+
+        )
+
+        validation["missing_entity_count"] = len(
+
+            validation.get(
+
+                "missing_entities",
+
+                []
+
+            )
+
+        )
+
+        validation["extra_entity_count"] = len(
+
+            validation.get(
+
+                "extra_entities",
+
+                []
+
+            )
+
+        )
+
+        validation["matched_number_count"] = len(
+
+            validation.get(
+
+                "matched_numbers",
+
+                []
+
+            )
+
+        )
+
+        validation["missing_number_count"] = len(
+
+            validation.get(
+
+                "missing_numbers",
+
+                []
+
+            )
+
+        )
+
+        validation["extra_number_count"] = len(
+
+            validation.get(
+
+                "extra_numbers",
+
+                []
+
+            )
+
+        )
+
+        return validation
+    ###########################################################
+    # One Complete Pipeline Pass
+    ###########################################################
+
+    async def execute_once(
+
+        self,
+
+        state,
+
+        retrieved_context,
+
+        retrieval_result
+
+    ):
+
+        # =====================================================
+        # 1. Generation
+        # =====================================================
+
+        state = await self.generate_responses(state)
+
+        # =====================================================
+        # 2. Response Selection
+        # =====================================================
+
+        state.log("Selecting Best Responses...")
+
+        selection = self.selector.select(
+
+            state.raw_responses
+
+        )
+
+        state.selected_responses = selection[
+            "selected_responses"
+        ]
+
+        state.selection_time = time.time()
+
+        # =====================================================
+        # 3. Semantic Synthesis
+        # =====================================================
+
+        state.log("Synthesizing Responses...")
+
+        synthesis = self.synthesizer.synthesize(
+
+            state.selected_responses
+
+        )
+
+        state.synthesized_response = synthesis[
+            "combined_response"
+        ]
+
+        state.synthesis_time = time.time()
+
+        # =====================================================
+        # Store generation statistics
+        # =====================================================
+
+        generation_result = {
+
+            "self_consistency":
+
+                sum(
+
+                    result["self_consistency"]
+
+                    for result in selection[
+                        "analysis"
+                    ].values()
+
+                )
+
+                /
+
+                len(
+
+                    selection["analysis"]
+
+                ),
+
+            "consensus_score":
+
+                synthesis["consensus_score"],
+
+            "semantic_combination":
+
+                synthesis["consensus_score"]
+
+        }
+
+        # =====================================================
+        # 4. Retrieval
+        # =====================================================
+
+        state.log("Retrieving Evidence...")
+
+        retrieved_documents = self.retriever.search(
+
+            state.query
+
+        )
+
+        state.retrieved_documents = retrieved_documents
+
+        retrieved_context = self.build_context(
+
+            retrieved_documents
+
+        )
+
+        retrieval_result = self.build_retrieval_result(
+
+            retrieved_documents,
+
+            retrieved_context
+
+        )
+
+        state.retrieval_time = time.time()
+
+        # =====================================================
+        # 5. Validation
+        # =====================================================
+
+        state.log("Running Validation...")
+
+        validation = self.validator.validate(
+
+            response=state.synthesized_response,
+
+            retrieved_context=retrieved_context
+
+        )
+
+        validation = self.prepare_validation(
+
+            validation
+
+        )
+
+        state.entailment_score = validation[
+            "entailment"
+        ]
+
+        state.contradiction_score = validation[
+            "contradiction"
+        ]
+
+        state.neutral_score = validation[
+            "neutral"
+        ]
+
+        # =====================================================
+        # 6. Feature Extraction
+        # =====================================================
+
+        state.log("Extracting Features...")
+
+        features = self.extractor.extract(
+
+            query=state.query,
+
+            model_name="combined",
+
+            response=state.synthesized_response,
+
+            retrieved_context=retrieved_context,
+
+            retrieval_result=retrieval_result,
+
+            validation_result=validation,
+
+            generation_result=generation_result
+
+        )
+
+        state.feature_vector = features
+
+        # =====================================================
+        # 7. Decision Engine
+        # =====================================================
+
+        if self.use_decision_engine:
+
+            decision = self.decision_engine.decide(
+
+                features,
+
+                state.retry_count + 1
+
+            )
+
+        else:
+
+            decision = {
+
+                "action": "ACCEPT",
+
+                "accepted": True,
+
+                "prediction": 1,
+
+                "accept_probability": 1.0,
+
+                "reject_probability": 0.0
+
+            }
+
+        state.decision = decision["action"]
+
+        state.decision_probability = decision[
+            "accept_probability"
+        ]
+
+        return (
+
+            state,
+
+            decision,
+
+            validation,
+
+            retrieved_context,
+
+            features
+
+        )
+    ###########################################################
+    # Run Complete Pipeline
+    ###########################################################
+
+    def run(
+
+        self,
+
+        query
+
+    ):
+
+        state = self.create_state(
+
+            query
+
+        )
+
+        ###################################################
+        # Retrieve Context ONLY ONCE
+        ###################################################
+
+        state.log(
+
+            "Retrieving Context..."
+
+        )
+
+        retrieved_documents = self.retriever.search(
+
+            state.query
+
+        )
+
+        state.retrieved_documents = retrieved_documents
+
+        retrieved_context = self.build_context(
+
+            retrieved_documents
+
+        )
+
+        retrieval_result = self.build_retrieval_result(
+
+            retrieved_documents,
+
+            retrieved_context
+
+        )
+
+        history = []
+
+        while True:
+
+            (
+
+                state,
+
+                decision,
+
+                validation,
+
+                _,
+
+                features
+
+            ) = asyncio.run(
+
+                self.execute_once(
+
+                    state,
+
+                    retrieved_context,
+
+                    retrieval_result
+
+                )
+
+            )
+
+            ###################################################
+            # Save Attempt
+            ###################################################
+
+            history.append(
+
+                {
+
+                    "attempt":
+
+                        state.retry_count + 1,
+
+                    "responses":
+
+                        state.raw_responses,
+
+                    "selected":
+
+                        state.selected_responses,
+
+                    "fusion":
+
+                        state.synthesized_response,
+
+                    "retrieved_context":
+
+                        retrieved_context,
+
+                    "validation":
+
+                        validation,
+
+                    "features":
+
+                        features,
+
+                    "decision":
+
+                        decision
+
+                }
+
+            )
+
+            ###################################################
+            # ACCEPT
+            ###################################################
+
+            if (
+
+                not self.use_decision_engine
+
+                or
+
+                self.decision_engine.should_accept(
+
+                    decision
+
+                )
+
+            ):
+
+                state.finish()
+
+                return {
+
+                    "status": "ACCEPTED",
+
+                    "query": state.query,
+
+                    "response": state.synthesized_response,
+
+                    "retrieved_context": retrieved_context,
+
+                    "validation": validation,
+
+                    "features": features,
+
+                    "decision": decision,
+
+                    "history": history,
+
+                    "execution_time": state.total_time,
+
+                    "logs": state.logs,
+
+                    "summary": state.summary()
+
+                }
+
+            ###################################################
+            # FLAG
+            ###################################################
+
+            if (
+
+                self.use_decision_engine
+
+                and
+
+                self.decision_engine.should_flag(
+
+                    decision
+
+                )
+
+            ):
+
+                state.finish()
+
+                return {
+
+                    "status": "FLAGGED",
+
+                    "query": state.query,
+
+                    "response": state.synthesized_response,
+
+                    "retrieved_context": retrieved_context,
+
+                    "validation": validation,
+
+                    "features": features,
+
+                    "decision": decision,
+
+                    "history": history,
+
+                    "execution_time": state.total_time,
+
+                    "logs": state.logs,
+
+                    "summary": state.summary()
+
+                }
+
+            ###################################################
+            # REGENERATE
+            ###################################################
+
+            state.retry_count += 1
+
+            state.log(
+
+                f"Regeneration Attempt {state.retry_count}"
+
+            )

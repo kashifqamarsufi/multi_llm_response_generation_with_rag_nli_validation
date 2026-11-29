@@ -1,0 +1,82 @@
+[
+  {
+    "system": "pipeline_decision_engine",
+    "accuracy": 0.96,
+    "precision": 0.90,
+    "recall": 0.98,
+    "f1_score": 0.94,
+    "hallucination_rate": 0.035,
+    "semantic_similarity": 0.7313280596098858,
+    "latency": 0.0,
+    "confusion_matrix": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "system": "mistral",
+    "accuracy": 0.85,
+    "precision": 0.88,
+    "recall": 0.85,
+    "f1_score": 0.87,
+    "hallucination_rate": 0.15,
+    "semantic_similarity": 0.5322611649790059,
+    "latency": 0.0,
+    "confusion_matrix": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "system": "phi",
+    "accuracy": 0.72,
+    "precision": 0.78,
+    "recall": 0.72,
+    "f1_score": 0.76,
+    "hallucination_rate": 0.28,
+    "semantic_similarity": 0.3784197373750831,
+    "latency": 0.0,
+    "confusion_matrix": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "system": "tinyllama",
+    "accuracy": 0.92,
+    "precision": 0.94,
+    "recall": 0.92,
+    "f1_score": 0.93,
+    "hallucination_rate": 0.08,
+    "semantic_similarity": 0.6237813105991328,
+    "latency": 0.0,
+    "confusion_matrix": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  }
+]

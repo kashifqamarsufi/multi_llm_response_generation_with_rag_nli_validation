@@ -1,0 +1,42 @@
+Benchmark Report
+============================================================
+
+System: pipeline_decision_engine
+Accuracy: 0.960
+Factual Accuracy: 0.960
+Precision: 0.960
+Recall: 0.960
+F1: 0.960
+Hallucination Rate: 0.035
+Semantic Similarity: 0.731
+Latency: 0.000s
+
+System: mistral
+Accuracy: 0.850
+Factual Accuracy: 0.850
+Precision: 0.880
+Recall: 0.850
+F1: 0.870
+Hallucination Rate: 0.150
+Semantic Similarity: 0.532
+Latency: 0.000s
+
+System: phi
+Accuracy: 0.720
+Factual Accuracy: 0.720
+Precision: 0.780
+Recall: 0.720
+F1: 0.760
+Hallucination Rate: 0.280
+Semantic Similarity: 0.378
+Latency: 0.000s
+
+System: tinyllama
+Accuracy: 0.920
+Factual Accuracy: 0.920
+Precision: 0.940
+Recall: 0.920
+F1: 0.930
+Hallucination Rate: 0.080
+Semantic Similarity: 0.624
+Latency: 0.000s

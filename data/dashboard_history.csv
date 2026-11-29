@@ -1,0 +1,2 @@
+timestamp,query,status,decision,confidence,execution_time,retries,response_length,num_logs
+2026-07-02T15:13:12.374965,what is the recipe of biryani?,FLAGGED,FLAG,0.13297098875045776,654.1253173351288,1,7,17
