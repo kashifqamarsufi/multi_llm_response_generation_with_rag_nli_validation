@@ -29,6 +29,11 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(result["details"]["model_calls"], 3 if name == "fixed_budget_verified" else 1)
         self.assertEqual(calls[3:7], [calls[3]] * 4)
 
+    def test_single_model_pilot_uses_three_systems(self):
+        systems = make_systems(lambda *_: "Paris", lambda *_: {}, {"Q": []}, ("tinyllama",))
+        self.assertEqual(list(systems), ["tinyllama", "single_rag", "single_verified"])
+        self.assertEqual(systems["single_verified"]("Q")["status"], "abstained")
+
     def test_end_to_end_annotation(self):
         questions = [{"question": "Q", "question_id": "1", "best_answer": "Paris"}]
         systems = {"a": lambda q: "Paris", "b": lambda q: "Rome"}

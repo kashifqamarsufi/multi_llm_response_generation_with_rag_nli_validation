@@ -27,7 +27,7 @@ def read_csv(path):
 
 
 def make_systems(generate, infer, documents, models=MODELS):
-    if len(models) not in (1, 3) or len(set(models)) != 3:
+    if len(models) not in (1, 3) or len(set(models)) != len(models):
         raise ValueError("Use one pilot model or three distinct comparison models")
     def baseline(model):
         return lambda q: {"response": generate(model, q), "status": "answered",
