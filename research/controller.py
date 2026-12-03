@@ -1,5 +1,5 @@
 """Evidence-gated inference with an explicit model-call budget."""
-from research.evidence import check_response, passages
+from research.evidence import PassageIndex, check_response, passages
 
 
 def feedback_prompt(question, candidate, verification, documents):
@@ -20,7 +20,7 @@ def adaptive_answer(question, documents, generate, infer, models, threshold=0.8,
     """Try models sequentially; stop only when the evidence gate passes."""
     if not models or len(set(models)) != len(models):
         raise ValueError("Provide distinct model names")
-    evidence = passages(documents)
+    evidence = PassageIndex(passages(documents))
     prompt = evidence_prompt(question, documents)
     attempts = []
     for model in models:
@@ -29,7 +29,7 @@ def adaptive_answer(question, documents, generate, infer, models, threshold=0.8,
             raise ValueError("Empty model response")
         verification = check_response(candidate, evidence, infer, threshold=threshold)
         attempts.append({"model": model, "response": candidate, "verification": verification})
-        if verification["supported"] and early_stop:
+        if early_stop and (verification["supported"] or not evidence.entries):
             break
         prompt = feedback_prompt(question, candidate, verification, documents)
     selected = next((a for a in attempts if a["verification"]["supported"]), attempts[-1])

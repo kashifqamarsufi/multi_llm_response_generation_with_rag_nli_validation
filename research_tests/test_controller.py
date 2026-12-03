@@ -26,7 +26,9 @@ class ControllerTests(unittest.TestCase):
     def test_abstains_when_no_evidence(self):
         result = adaptive_answer("Where is Paris?", [], self.generate, self.infer, self.models)
         self.assertEqual(result["status"], "abstained")
-        self.assertEqual(result["details"]["model_calls"], 3)
+        self.assertEqual(result["details"]["model_calls"], 1)
+        fixed = adaptive_answer("Where is Paris?", [], self.generate, self.infer, self.models, early_stop=False)
+        self.assertEqual(fixed["details"]["model_calls"], 3)
 
     def test_early_exit(self):
         result = adaptive_answer("Where is Paris?", self.docs, self.generate, self.infer, ["second", "third"])

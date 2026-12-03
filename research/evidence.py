@@ -1,6 +1,7 @@
 """Sentence-level evidence checks; support is not a guarantee of truth."""
 import re
 import math
+from collections import Counter
 from dataclasses import dataclass, asdict
 
 
@@ -33,18 +34,41 @@ def passages(documents, words=80):
     return result
 
 
+class PassageIndex:
+    """Rank unique passages by the inverse document frequency of matching terms."""
+
+    def __init__(self, evidence):
+        self.entries = []
+        counts = Counter()
+        seen = set()
+        for passage in evidence:
+            normalized = " ".join(passage.text.casefold().split())
+            if normalized in seen:
+                continue
+            seen.add(normalized)
+            terms = tokens(passage.text)
+            counts.update(terms)
+            self.entries.append((passage, terms))
+        self.weights = {t: math.log1p((len(self.entries) - n + 0.5) / (n + 0.5))
+                        for t, n in counts.items()}
+
+    def ranked(self, text, limit):
+        query = sorted(tokens(text))
+        scores = [(sum(self.weights[t] for t in query if t in terms), passage)
+                  for passage, terms in self.entries]
+        scores.sort(key=lambda item: item[0], reverse=True)
+        return [passage for score, passage in scores[:limit] if score > 0]
+
+
 def check_response(response, evidence, infer, top_k=3, threshold=0.8):
     """Use lexical passage ranking and an injected NLI model. Fail closed."""
     if top_k < 1 or not 0.5 <= threshold <= 1:
         raise ValueError("Invalid verifier configuration")
+    index = evidence if isinstance(evidence, PassageIndex) else PassageIndex(evidence)
     checks = []
     for claim in sentences(response):
-        query = tokens(claim)
-        ranked = sorted(evidence, key=lambda p: len(query & tokens(p.text)), reverse=True)
         scores = []
-        for passage in ranked[:top_k]:
-            if not query & tokens(passage.text):
-                continue
+        for passage in index.ranked(claim, top_k):
             score = infer(claim, passage.text)
             entailment = float(score["entailment"])
             contradiction = float(score["contradiction"])
