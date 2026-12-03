@@ -1,5 +1,6 @@
 """Small real-inference check before running the full benchmark."""
 import argparse
+from functools import partial
 import json
 import os
 import time
@@ -36,6 +37,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', default='tinyllama')
     parser.add_argument('--base-url', default=os.environ.get('OLLAMA_BASE_URL', 'http://127.0.0.1:11434'))
+    parser.add_argument('--cpu', action='store_true', help='Request zero GPU layers')
     parser.add_argument('--with-nli', action='store_true')
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
@@ -48,7 +50,11 @@ def main():
         if not validator.available:
             raise RuntimeError('NLI dependencies unavailable')
         infer = validator.validate
-    result = smoke(args.base_url, args.model, infer=infer)
+    telemetry = {}
+    generate = partial(request_chat, cpu_only=args.cpu, telemetry=telemetry)
+    result = smoke(args.base_url, args.model, generate=generate, infer=infer)
+    result['cpu_only_requested'] = args.cpu
+    result['server_timing_ns_and_token_counts'] = telemetry
     with Path(args.output).open('x', encoding='utf-8') as handle:
         json.dump(result, handle, indent=2, allow_nan=False)
     print(json.dumps(result, indent=2, allow_nan=False))

@@ -32,9 +32,11 @@ def model_inventory(base_url, models, fetch=fetch_json):
     return {'ollama_version': version, 'models': selected}
 
 
-def request_chat(base_url, model, prompt, open_url=urlopen):
+def request_chat(base_url, model, prompt, open_url=urlopen, *, cpu_only=False, telemetry=None):
     payload = {'model': model, 'messages': [{'role': 'user', 'content': prompt}],
                'stream': False, 'options': {'temperature': 0.0, 'seed': 42, 'num_predict': 256}}
+    if cpu_only:
+        payload['options']['num_gpu'] = 0
     request = Request(base_url.rstrip('/') + '/api/chat',
                       data=json.dumps(payload).encode('utf-8'),
                       headers={'Content-Type': 'application/json'})
@@ -45,6 +47,10 @@ def request_chat(base_url, model, prompt, open_url=urlopen):
     text = result['message']['content']
     if not isinstance(text, str) or not text.strip():
         raise RuntimeError('Empty model generation')
+    if telemetry is not None:
+        for field in ('total_duration', 'load_duration', 'prompt_eval_count', 'prompt_eval_duration',
+                      'eval_count', 'eval_duration', 'done_reason'):
+            telemetry[field] = result.get(field)
     return text
 
 
