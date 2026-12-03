@@ -10,6 +10,7 @@ from pathlib import Path
 from research.benchmark import collect, held_out, join_labels, write_jsonl, key
 from research.controller import adaptive_answer, evidence_prompt
 from research.metrics import summarize
+from research.statistics import paired_yield_difference
 
 MODELS = ("tinyllama", "mistral", "phi3")
 
@@ -69,14 +70,19 @@ def evidence_map(rows):
     return result
 
 
+def annotation_id(row, reference):
+    payload = [row["question_id"], row["system"], row["question"], row["response"], reference]
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
 def annotation_rows(rows, questions, seed=42):
     references = {q["question_id"]: q.get("best_answer", "") for q in questions}
     result = []
     for row in rows:
         if row["status"] == "error":
             continue
-        ident = [row["question_id"], row["system"]]
-        blind_id = hashlib.sha256(json.dumps(ident).encode()).hexdigest()
+        reference = references[row["question_id"]]
+        blind_id = annotation_id(row, reference)
         result.append({"annotation_id": blind_id, "question": row["question"],
                        "response": row["response"], "reference": references[row["question_id"]],
                        "correct": None})
@@ -84,7 +90,7 @@ def annotation_rows(rows, questions, seed=42):
     return result
 
 
-def score_rows(rows, annotations, questions):
+def score_rows(rows, annotations, questions, expected_systems=None, compare=False):
     expected = annotation_rows(rows, questions)
     labels = {}
     for a in annotations:
@@ -98,15 +104,29 @@ def score_rows(rows, annotations, questions):
     systems = sorted({r["system"] for r in rows})
     if not systems:
         raise ValueError("No recorded systems")
+    if expected_systems is not None and set(systems) != set(expected_systems):
+        raise ValueError("Recorded systems do not match the experimental protocol")
     ids = {q["question_id"] for q in questions}
     if len(rows) != len(ids) * len(systems) or {(r["question_id"], r["system"]) for r in rows} != {(q, s) for q in ids for s in systems}:
         raise ValueError("Incomplete or duplicate system/question results")
+    references = {q["question_id"]: q.get("best_answer", "") for q in questions}
     for r in rows:
         if r["status"] != "error":
-            ident = hashlib.sha256(json.dumps([r["question_id"], r["system"]]).encode()).hexdigest()
+            ident = annotation_id(r, references[r["question_id"]])
             mapped.append({"question_id": r["question_id"], "system": r["system"], "correct": labels[ident]})
     scored = join_labels(rows, mapped)
-    return {name: summarize(r for r in scored if r["system"] == name) for name in systems}
+    grouped = {name: [r for r in scored if r["system"] == name] for name in systems}
+    report = {name: summarize(grouped[name]) for name in systems}
+    if compare:
+        comparisons = {}
+        for candidate, baseline in [("single_verified", "single_rag"),
+                                    ("adaptive_verified", "single_verified"),
+                                    ("adaptive_verified", "fixed_budget_verified")]:
+            if candidate in grouped and baseline in grouped:
+                comparisons[f"{candidate}_vs_{baseline}"] = paired_yield_difference(
+                    grouped[candidate], grouped[baseline])
+        return {"systems": report, "paired_correct_answer_yield": comparisons}
+    return report
 
 
 def main():
@@ -150,7 +170,9 @@ def main():
     elif args.command == "annotate":
         write_jsonl(args.output, annotation_rows(read_jsonl(args.results), read_jsonl(args.questions)))
     else:
-        report = score_rows(read_jsonl(args.results), read_jsonl(args.annotations), read_jsonl(args.questions))
+        report = score_rows(read_jsonl(args.results), read_jsonl(args.annotations), read_jsonl(args.questions),
+                            expected_systems=(*MODELS, "single_rag", "single_verified",
+                                              "adaptive_verified", "fixed_budget_verified"), compare=True)
         with Path(args.output).open("x", encoding="utf-8") as handle:
             json.dump(report, handle, indent=2, allow_nan=False)
 
