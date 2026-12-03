@@ -58,7 +58,7 @@ class SemanticCombiner:
 
             for s in sentences
 
-            if len(s.strip()) > 3
+            if s.strip()
 
         ]
 
@@ -82,12 +82,12 @@ class SemanticCombiner:
         if not vocab:
             return np.zeros((len(sentences), 1), dtype=float)
 
+        indices = {word: i for i, word in enumerate(vocab)}
         embeddings = []
         for sentence in sentences:
             vector = np.zeros(len(vocab), dtype=float)
             for token in re.findall(r"\w+", sentence.lower()):
-                if token in vocab:
-                    vector[vocab.index(token)] += 1
+                vector[indices[token]] += 1
             embeddings.append(vector)
         return np.vstack(embeddings)
 
@@ -109,7 +109,8 @@ class SemanticCombiner:
 
                 "sentences": sentences,
 
-                "matrix": [[1.0]]
+                "selected_indices": list(range(len(sentences))),
+                "matrix": [[1.0]] if sentences else []
 
             }
 
@@ -154,6 +155,7 @@ class SemanticCombiner:
         return {
 
             "sentences": selected,
+            "selected_indices": selected_ids,
 
             "matrix": sim
 
@@ -216,7 +218,8 @@ class SemanticCombiner:
 
             "selected_sentences": result["sentences"],
 
-            "sentence_sources": source,
+            "sentence_sources": [source[i] for i in result["selected_indices"]],
+            "all_sentence_sources": source,
 
             "sentence_similarity": result["matrix"]
 
