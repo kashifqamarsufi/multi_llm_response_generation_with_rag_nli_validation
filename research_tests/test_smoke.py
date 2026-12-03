@@ -27,6 +27,12 @@ class SmokeTests(unittest.TestCase):
                        lambda *_: {'entailment': 1, 'contradiction': 0})
         self.assertFalse(result['nli']['fixture_expectations_met'])
 
+    def test_neutral_negative_fixture_fails(self):
+        def infer(claim, evidence):
+            return {'entailment': float('not' not in claim), 'contradiction': 0}
+        result = smoke('http://localhost', 'tinyllama', lambda *_: 'Paris.', inventory, infer)
+        self.assertFalse(result['nli']['fixture_expectations_met'])
+
     def test_rejects_empty_generation(self):
         with self.assertRaises(RuntimeError):
             smoke('http://localhost', 'tinyllama', lambda *_: ' ', inventory)

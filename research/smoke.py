@@ -27,7 +27,8 @@ def smoke(base_url, model, generate=request_chat, inventory_fn=model_inventory, 
         contradicted = check_response('Paris is not the capital of France.', evidence, infer)
         result['nli'] = {'seconds': time.perf_counter() - start,
                          'supported_fixture': supported, 'contradicted_fixture': contradicted,
-                         'fixture_expectations_met': supported['supported'] and not contradicted['supported']}
+                         'fixture_expectations_met': supported['supported'] and all(
+                             c['label'] == 'contradicted' for c in contradicted['checks'])}
     return result
 
 
