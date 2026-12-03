@@ -1,16 +1,17 @@
 """Run inference against frozen questions and evidence, then score separate labels."""
 import argparse
-import asyncio
 import csv
 import hashlib
 import json
 import random
+import os
 from pathlib import Path
 
 from research.benchmark import collect, held_out, join_labels, write_jsonl, key
 from research.controller import adaptive_answer, evidence_prompt
 from research.metrics import summarize
 from research.statistics import paired_yield_difference
+from research.runtime import model_inventory, request_chat, run_manifest
 
 MODELS = ("tinyllama", "mistral", "phi3")
 
@@ -142,6 +143,8 @@ def main():
             p.add_argument(f"--{name}", required=True)
         if command == "prepare":
             p.add_argument("--count", type=int, default=100)
+        if command == "run":
+            p.add_argument("--manifest", required=True)
     args = parser.parse_args()
     if args.command == "prepare":
         sample = held_out(read_csv(args.source), [r["question"] for r in read_csv(args.development)], args.count)
@@ -157,16 +160,22 @@ def main():
         questions = read_jsonl(args.questions)
         documents = evidence_map(read_jsonl(args.evidence))
         validate_manifest(questions, documents, read_csv(args.development))
-        from models.ollama_client import OllamaClient
         from validation.nli_validation import NLIValidator
+        if Path(args.output).exists() or Path(args.manifest).exists():
+            raise FileExistsError("Use new output and manifest paths")
+        base_url = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+        inventory = model_inventory(base_url, MODELS)
         nli = NLIValidator()
         if not nli.available:
             raise RuntimeError("NLI dependencies unavailable")
         def generate(model, prompt):
-            async def request():
-                return await OllamaClient().generate(model, prompt, temperature=0.0)
-            return asyncio.run(request())
-        write_jsonl(args.output, collect(questions, make_systems(generate, nli.validate, documents)))
+            return request_chat(base_url, inventory["models"][model]["tag"], prompt)
+        systems = make_systems(generate, nli.validate, documents)
+        manifest = run_manifest({"questions": args.questions, "evidence": args.evidence,
+                                 "development": args.development}, inventory, nli.model_name, systems)
+        with Path(args.manifest).open("x", encoding="utf-8") as handle:
+            json.dump(manifest, handle, indent=2, allow_nan=False)
+        write_jsonl(args.output, collect(questions, systems))
     elif args.command == "annotate":
         write_jsonl(args.output, annotation_rows(read_jsonl(args.results), read_jsonl(args.questions)))
     else:

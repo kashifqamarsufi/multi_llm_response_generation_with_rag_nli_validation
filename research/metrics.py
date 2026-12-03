@@ -23,7 +23,12 @@ def summarize(rows):
     precision = ratio(tp, tp + fp)
     recall = ratio(tp, tp + fn)
     latency = [float(r["latency_ms"]) for r in valid if r.get("latency_ms") is not None]
-    return {"n": len(rows), "errors": len(rows) - len(valid),
+    calls = [r.get("details", {}).get("model_calls") for r in valid]
+    known_calls = [c for c in calls if type(c) is int and c >= 0]
+    return {"n": len(rows),
+            "model_call_observations": len(known_calls),
+            "mean_model_calls": mean(known_calls) if known_calls else None,
+            "total_observed_model_calls": sum(known_calls) if known_calls else None, "errors": len(rows) - len(valid),
             "coverage": ratio(len(answered), len(rows)),
             "correct_answer_rate": ratio(tp, len(rows)),
             "error_among_answered": ratio(fp, len(answered)),

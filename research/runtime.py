@@ -1,0 +1,63 @@
+"""Verify the local model server and record the identity of benchmark inputs."""
+import hashlib
+import json
+import platform
+import subprocess
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+
+def file_digest(path):
+    with Path(path).open('rb') as handle:
+        return hashlib.file_digest(handle, 'sha256').hexdigest()
+
+
+def fetch_json(url):
+    with urlopen(url, timeout=10) as response:
+        return json.load(response)
+
+
+def model_inventory(base_url, models, fetch=fetch_json):
+    base = base_url.rstrip('/')
+    version = fetch(base + '/api/version')['version']
+    entries = fetch(base + '/api/tags')['models']
+    available = {entry['name']: entry for entry in entries}
+    selected = {}
+    for model in models:
+        tag = model if ':' in model else model + ':latest'
+        entry = available.get(tag)
+        if entry is None or not entry.get('digest'):
+            raise RuntimeError(f'Model missing or has no digest: {tag}')
+        selected[model] = {'tag': tag, 'digest': entry['digest']}
+    return {'ollama_version': version, 'models': selected}
+
+
+def request_chat(base_url, model, prompt, open_url=urlopen):
+    payload = {'model': model, 'messages': [{'role': 'user', 'content': prompt}],
+               'stream': False, 'options': {'temperature': 0.0, 'seed': 42, 'num_predict': 256}}
+    request = Request(base_url.rstrip('/') + '/api/chat',
+                      data=json.dumps(payload).encode('utf-8'),
+                      headers={'Content-Type': 'application/json'})
+    with open_url(request, timeout=300) as response:
+        result = json.load(response)
+    if result.get('error') or not result.get('done'):
+        raise RuntimeError('Incomplete or failed model generation')
+    text = result['message']['content']
+    if not isinstance(text, str) or not text.strip():
+        raise RuntimeError('Empty model generation')
+    return text
+
+
+def run_manifest(inputs, inventory, nli_name, systems):
+    try:
+        revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True,
+                                           stderr=subprocess.DEVNULL).strip()
+        dirty = bool(subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no'],
+                                             text=True, stderr=subprocess.DEVNULL).strip())
+    except (OSError, subprocess.CalledProcessError):
+        revision, dirty = None, None
+    return {'inputs': {name: file_digest(path) for name, path in inputs.items()},
+            'runtime': inventory, 'nli_model': nli_name, 'python': platform.python_version(),
+            'platform': platform.platform(), 'git_revision': revision, 'tracked_files_dirty': dirty,
+            'systems': list(systems), 'temperature': 0.0, 'seed': 42, 'num_predict': 256,
+            'scope': 'Frozen-evidence inference; retrieval time excluded'}
