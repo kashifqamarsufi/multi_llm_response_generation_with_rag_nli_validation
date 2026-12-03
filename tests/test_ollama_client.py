@@ -31,3 +31,11 @@ def test_generate_uses_http_fallback_when_python_client_is_unavailable(monkeypat
     result = asyncio.run(client.generate("tinyllama", "Say hi"))
 
     assert result == "hello from fallback"
+
+
+def test_http_failure_cannot_become_a_candidate(monkeypatch):
+    import pytest
+    monkeypatch.setattr(ollama_client, "OLLAMA_AVAILABLE", False)
+    monkeypatch.setattr(ollama_client.urllib.request, "urlopen", lambda *a, **kw: FakeResponse({"response": " "}))
+    with pytest.raises(RuntimeError, match="Empty Ollama response"):
+        asyncio.run(ollama_client.OllamaClient().generate("tinyllama", "Q"))
