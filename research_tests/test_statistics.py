@@ -38,6 +38,14 @@ class StatisticalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             score_rows(results, labels, questions)
 
+    def test_edited_annotation_text_is_rejected(self):
+        questions = [{'question_id': '1', 'question': 'Q', 'best_answer': 'A'}]
+        results = list(collect(questions, {'a': lambda q: 'A'}))
+        labels = annotation_rows(results, questions)
+        labels[0].update(correct=1, response='B')
+        with self.assertRaises(ValueError):
+            score_rows(results, labels, questions)
+
     def test_paired_report(self):
         questions = [{'question_id': '1', 'question': 'Q', 'best_answer': 'A'}]
         results = list(collect(questions, {'single_rag': lambda q: 'B', 'single_verified': lambda q: 'A'}))

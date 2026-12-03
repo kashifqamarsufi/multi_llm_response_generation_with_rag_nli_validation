@@ -77,15 +77,20 @@ def annotation_id(row, reference):
 
 
 def annotation_rows(rows, questions, seed=42):
-    references = {q["question_id"]: q.get("best_answer", "") for q in questions}
+    manifest = {q["question_id"]: q for q in questions}
+    if len(manifest) != len(questions):
+        raise ValueError("Duplicate question ID in annotation manifest")
     result = []
     for row in rows:
+        question = manifest.get(row["question_id"])
+        if question is None or question["question"] != row["question"]:
+            raise ValueError("Recorded question differs from the manifest")
         if row["status"] == "error":
             continue
-        reference = references[row["question_id"]]
+        reference = question.get("best_answer", "")
         blind_id = annotation_id(row, reference)
         result.append({"annotation_id": blind_id, "question": row["question"],
-                       "response": row["response"], "reference": references[row["question_id"]],
+                       "response": row["response"], "reference": reference,
                        "correct": None})
     random.Random(seed).shuffle(result)
     return result
@@ -93,11 +98,15 @@ def annotation_rows(rows, questions, seed=42):
 
 def score_rows(rows, annotations, questions, expected_systems=None, compare=False):
     expected = annotation_rows(rows, questions)
+    displayed = {a["annotation_id"]: a for a in expected}
     labels = {}
     for a in annotations:
         ident = a["annotation_id"]
         if ident in labels or type(a["correct"]) is not int or a["correct"] not in (0, 1):
             raise ValueError("Duplicate or incomplete binary annotation")
+        original = displayed.get(ident)
+        if original is None or any(a.get(field) != original[field] for field in ("question", "response", "reference")):
+            raise ValueError("Annotation text differs from the blinded candidate")
         labels[ident] = a["correct"]
     if set(labels) != {a["annotation_id"] for a in expected}:
         raise ValueError("Annotations do not match the recorded candidates")
