@@ -1,206 +1,83 @@
-"""
-Train Test Split
+"""Split response examples by question, not by individual response."""
 
-Splits the generated dataset into
+from pathlib import Path
+import re
+import unicodedata
 
-1. Training Set
-2. Testing Set
-
-for XGBoost training and evaluation.
-"""
-
-import os
 import pandas as pd
+from sklearn.model_selection import GroupShuffleSplit
 
-from sklearn.model_selection import train_test_split
+DATA = Path(__file__).resolve().parent / "datasets"
+
+
+def question_key(question):
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("Every row requires a nonempty question")
+    normalized = unicodedata.normalize("NFKC", question).casefold()
+    return re.sub(r"\s+", " ", normalized).strip()
+
+
+def grouped_split(frame, test_size=0.2, random_state=42):
+    if frame.empty or not {"question", "accepted"}.issubset(frame.columns):
+        raise ValueError("Expected nonempty question and accepted columns")
+    if not frame["accepted"].isin([0, 1]).all():
+        raise ValueError("Accepted labels must be binary")
+    groups = frame["question"].map(question_key)
+    if groups.nunique() < 2:
+        raise ValueError("At least two distinct questions are required")
+    splitter = GroupShuffleSplit(n_splits=1, test_size=test_size, random_state=random_state)
+    train, test = next(splitter.split(frame, groups=groups))
+    a, b = frame.iloc[train].copy(), frame.iloc[test].copy()
+    if set(a.question.map(question_key)) & set(b.question.map(question_key)):
+        raise RuntimeError("Question overlap detected")
+    if a.accepted.nunique() != 2 or b.accepted.nunique() != 2:
+        raise ValueError("Both partitions must contain both classes; revise split protocol")
+    return a, b
 
 
 class DatasetSplitter:
-
-    def __init__(
-
-        self,
-
-        dataset_path="datasets/training_dataset.csv",
-
-        train_path="datasets/train.csv",
-
-        test_path="datasets/test.csv",
-
-        test_size=0.20,
-
-        random_state=42
-
-    ):
-
-        self.dataset_path = dataset_path
-
-        self.train_path = train_path
-
-        self.test_path = test_path
-
+    def __init__(self, dataset_path=DATA / "training_dataset.csv",
+                 train_path=DATA / "grouped" / "train.csv",
+                 test_path=DATA / "grouped" / "test.csv",
+                 test_size=0.20, random_state=42):
+        self.dataset_path = Path(dataset_path)
+        self.train_path = Path(train_path)
+        self.test_path = Path(test_path)
         self.test_size = test_size
-
         self.random_state = random_state
 
-    # --------------------------------------------------
-
     def split(self):
-
-        # ----------------------------------------------
-        # Check dataset exists
-        # ----------------------------------------------
-
-        if not os.path.exists(self.dataset_path):
-
-            raise FileNotFoundError(
-
-                f"Dataset not found: {self.dataset_path}"
-
-            )
-
-        # ----------------------------------------------
-        # Create output directory if needed
-        # ----------------------------------------------
-
-        os.makedirs(
-
-            os.path.dirname(self.train_path),
-
-            exist_ok=True
-
-        )
-
-        # ----------------------------------------------
-        # Load dataset
-        # ----------------------------------------------
-
-        dataframe = pd.read_csv(
-
-            self.dataset_path
-
-        )
-
-        if len(dataframe) == 0:
-
-            raise ValueError(
-
-                "Training dataset is empty."
-
-            )
-
-        # ----------------------------------------------
-        # Train/Test Split
-        # ----------------------------------------------
-
-        train_df, test_df = train_test_split(
-
-            dataframe,
-
-            test_size=self.test_size,
-
-            shuffle=True,
-
-            stratify=dataframe["accepted"],
-
-            random_state=self.random_state
-
-        )
-
-        # ----------------------------------------------
-        # Save CSVs
-        # ----------------------------------------------
-
-        train_df.to_csv(
-
-            self.train_path,
-
-            index=False
-
-        )
-
-        test_df.to_csv(
-
-            self.test_path,
-
-            index=False
-
-        )
-
-        # ----------------------------------------------
-        # Summary
-        # ----------------------------------------------
-
+        frame = pd.read_csv(self.dataset_path)
+        train, test = grouped_split(frame, self.test_size, self.random_state)
+        for path, part in [(self.train_path, train), (self.test_path, test)]:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            part.to_csv(path, index=False)
         return {
-
-            "total_samples": len(dataframe),
-
-            "training_samples": len(train_df),
-
-            "testing_samples": len(test_df),
-
-            "accepted_train": int(train_df["accepted"].sum()),
-
-            "accepted_test": int(test_df["accepted"].sum()),
-
-            "train_path": self.train_path,
-
-            "test_path": self.test_path
-
+            "total_samples": len(frame), "training_samples": len(train),
+            "testing_samples": len(test), "accepted_train": int(train.accepted.sum()),
+            "accepted_test": int(test.accepted.sum()),
+            "train_path": str(self.train_path), "test_path": str(self.test_path),
+            "unique_train_questions": train.question.map(question_key).nunique(),
+            "unique_test_questions": test.question.map(question_key).nunique(),
+            "question_overlap": 0,
         }
-
-    # --------------------------------------------------
 
     def load_train(self):
-
-        if not os.path.exists(self.train_path):
-
-            raise FileNotFoundError(
-
-                self.train_path
-
-            )
-
-        return pd.read_csv(
-
-            self.train_path
-
-        )
-
-    # --------------------------------------------------
+        return pd.read_csv(self.train_path)
 
     def load_test(self):
-
-        if not os.path.exists(self.test_path):
-
-            raise FileNotFoundError(
-
-                self.test_path
-
-            )
-
-        return pd.read_csv(
-
-            self.test_path
-
-        )
-
-    # --------------------------------------------------
+        return pd.read_csv(self.test_path)
 
     def statistics(self):
-
-        train_df = self.load_train()
-
-        test_df = self.load_test()
-
+        train, test = self.load_train(), self.load_test()
         return {
-
-            "train_samples": len(train_df),
-
-            "test_samples": len(test_df),
-
-            "train_accept_rate": train_df["accepted"].mean(),
-
-            "test_accept_rate": test_df["accepted"].mean()
-
+            "train_samples": len(train), "test_samples": len(test),
+            "train_accept_rate": train.accepted.mean(),
+            "test_accept_rate": test.accepted.mean(),
+            "question_overlap": len(set(train.question.map(question_key)) &
+                                    set(test.question.map(question_key))),
         }
+
+
+if __name__ == "__main__":
+    print(DatasetSplitter().split())

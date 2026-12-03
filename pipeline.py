@@ -410,29 +410,7 @@ class Pipeline:
 
         state.log("Retrieving Evidence...")
 
-        retrieved_documents = self.retriever.search(
-
-            state.query
-
-        )
-
-        state.retrieved_documents = retrieved_documents
-
-        retrieved_context = self.build_context(
-
-            retrieved_documents
-
-        )
-
-        retrieval_result = self.build_retrieval_result(
-
-            retrieved_documents,
-
-            retrieved_context
-
-        )
-
-        state.retrieval_time = time.time()
+        # Reuse the evidence snapshot from run() for every attempt.
 
         # =====================================================
         # 5. Validation
@@ -591,6 +569,7 @@ class Pipeline:
 
         )
 
+        state.retrieval_time = time.time()
         history = []
 
         while True:

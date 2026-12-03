@@ -66,8 +66,10 @@ How to Run the Project
 6. Open the displayed local URL in your browser to access the interface.
 
 Evaluation
+The existing comparison outputs are historical development artifacts, not evidence of comparative factual accuracy. See [the evaluation caveats](evaluation/results/comparison_existing_pipeline/README.md) and [research protocol](docs/research_protocol.md). The revised research workflow requires real model inference, group-disjoint data, and independently annotated correctness.
+
 The project evaluates the proposed framework against the individual LLMs using multiple factual verification metrics, including semantic similarity, self-consistency, NLI-based validation, entity validation, and overall decision accuracy.
-Evaluation results and generated visualizations are available in the `evaluation/results` directory.
+Historical outputs are available in the `evaluation/results` directory. Validated performance is not yet reported.
 
 License
 This project is intended for research and academic purposes.

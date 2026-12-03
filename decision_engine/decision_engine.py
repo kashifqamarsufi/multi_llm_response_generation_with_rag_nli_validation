@@ -23,7 +23,7 @@ class DecisionEngine:
 
         max_attempts=3,
 
-        model_name="xgboost_model.pkl"
+        model_name="xgboost_grouped.pkl"
 
     ):
 

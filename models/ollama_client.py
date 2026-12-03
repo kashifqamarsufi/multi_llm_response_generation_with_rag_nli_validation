@@ -76,7 +76,7 @@ class OllamaClient:
                 )
                 return response["message"]["content"]
             except Exception as e:
-                return f"ERROR : {e}"
+                raise RuntimeError(f"Ollama inference failed for {model}: {e}") from e
 
         try:
             return await asyncio.wait_for(
@@ -84,4 +84,4 @@ class OllamaClient:
                 timeout=timeout,
             )
         except Exception as e:
-            return f"ERROR : {e}"
+            raise RuntimeError(f"Ollama inference failed for {model}: {e}") from e

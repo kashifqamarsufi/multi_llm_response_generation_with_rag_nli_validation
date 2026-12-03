@@ -1,11 +1,6 @@
-"""
-XGBoost Predictor
+"""Load a trained decision model and enforce its inference feature schema."""
 
-Loads a trained XGBoost model and predicts
-whether a generated response should be
-accepted or rejected.
-"""
-
+import numpy as np
 import pandas as pd
 
 from decision_engine.model_manager import ModelManager
@@ -13,186 +8,54 @@ from feature_engineering.feature_vector import FeatureVector
 
 
 class XGBoostPredictor:
-
-    def __init__(
-
-        self,
-
-        model_name="xgboost_model.pkl"
-
-    ):
-
+    def __init__(self, model_name="xgboost_grouped.pkl"):
         self.vectorizer = FeatureVector()
-
         self.manager = ModelManager()
+        self.reload_model(model_name)
 
-        try:
-            self.model = self.manager.load_model(
-                model_name
-            )
-        except FileNotFoundError:
-            self.model = None
+    def reload_model(self, model_name="xgboost_grouped.pkl"):
+        model = self.manager.load_model(model_name)
+        if model is None:
+            raise RuntimeError(f"Unable to load decision model: {model_name}")
+        expected = self.vectorizer.feature_names()
+        actual = getattr(model, "feature_names_in_", None)
+        if actual is None or list(actual) != expected:
+            raise ValueError("Decision model feature schema does not match the pipeline")
+        if list(getattr(model, "classes_", [])) != [0, 1]:
+            raise ValueError("Decision model must expose binary classes [0, 1]")
+        self.model = model
+        self.has_model = True
 
-        self.has_model = self.model is not None
-
-    # --------------------------------------------------
-
-    def prepare_features(
-
-        self,
-
-        feature_dictionary
-
-    ):
-
+    def prepare_features(self, feature_dictionary):
+        names = self.vectorizer.feature_names()
         if isinstance(feature_dictionary, dict):
-
-            ordered_features = self.vectorizer.as_dictionary(
-
-                feature_dictionary
-
-            )
-
+            missing = set(names) - feature_dictionary.keys()
+            if missing:
+                raise ValueError(f"Missing decision features: {sorted(missing)}")
+            values = [feature_dictionary[name] for name in names]
         else:
-
             values = list(feature_dictionary)
+            if len(values) != len(names):
+                raise ValueError("Incorrect decision feature count")
+        values = np.asarray(values, dtype=float)
+        if not np.isfinite(values).all():
+            raise ValueError("Decision features must be finite")
+        return pd.DataFrame([values], columns=names)
 
-            if len(values) < len(self.vectorizer.feature_names()):
-
-                values = values + [0] * (
-
-                    len(self.vectorizer.feature_names()) - len(values)
-
-                )
-
-            ordered_features = dict(
-
-                zip(
-
-                    self.vectorizer.feature_names(),
-
-                    values
-
-                )
-
-            )
-
-        return pd.DataFrame(
-
-            [ordered_features],
-
-            columns=self.vectorizer.feature_names()
-
-        )
-
-    # --------------------------------------------------
-
-    def predict(
-
-        self,
-
-        feature_dictionary
-
-    ):
-
-        X = self.prepare_features(
-
-            feature_dictionary
-
-        )
-
-        if not self.has_model:
-            return {
-                "prediction": 1,
-                "decision": "ACCEPT",
-                "accept_probability": 0.5,
-                "reject_probability": 0.5,
-            }
-
-        prediction = int(
-
-            self.model.predict(X)[0]
-
-        )
-
-        probability = float(
-
-            self.model.predict_proba(X)[0][1]
-
-        )
-
+    def predict(self, feature_dictionary):
+        X = self.prepare_features(feature_dictionary)
+        prediction = int(self.model.predict(X)[0])
+        probability = float(self.model.predict_proba(X)[0][1])
         return {
-
             "prediction": prediction,
-
-            "decision":
-
-                "ACCEPT"
-
-                if prediction == 1
-
-                else
-
-                "REJECT",
-
-            "accept_probability":
-
-                probability,
-
-            "reject_probability":
-
-                1.0 - probability
-
+            "decision": "ACCEPT" if prediction == 1 else "REJECT",
+            "accept_probability": probability,
+            "reject_probability": 1.0 - probability,
         }
 
-    # --------------------------------------------------
-
-    def predict_probability(
-
-        self,
-
-        feature_dictionary
-
-    ):
-
-        X = self.prepare_features(
-
-            feature_dictionary
-
-        )
-
-        if not self.has_model:
-            return {
-                "reject": 0.5,
-                "accept": 0.5,
-            }
-
-        probability = self.model.predict_proba(
-
-            X
-
-        )[0]
-
+    def predict_probability(self, feature_dictionary):
+        result = self.predict(feature_dictionary)
         return {
-
-            "reject": float(probability[0]),
-
-            "accept": float(probability[1])
-
+            "reject": result["reject_probability"],
+            "accept": result["accept_probability"],
         }
-
-    # --------------------------------------------------
-
-    def reload_model(
-
-        self,
-
-        model_name="xgboost_model.pkl"
-
-    ):
-
-        self.model = self.manager.load_model(
-
-            model_name
-
-        )

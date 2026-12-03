@@ -16,7 +16,11 @@ from sklearn.metrics import (
     f1_score,
     roc_auc_score,
 )
-from sklearn.model_selection import train_test_split
+from pathlib import Path
+from training.dataset_splitter import grouped_split
+from feature_engineering.feature_vector import FeatureVector
+
+ROOT = Path(__file__).resolve().parent
 
 
 class XGBoostTrainer:
@@ -25,11 +29,11 @@ class XGBoostTrainer:
 
         self,
 
-        train_path="datasets/train.csv",
+        train_path=ROOT / "datasets/grouped/train.csv",
 
-        model_path="models/xgboost_model.pkl",
+        model_path=ROOT / "models/xgboost_grouped.pkl",
 
-        importance_path="graphs/feature_importance.png"
+        importance_path=ROOT / "graphs/grouped_feature_importance.png"
 
     ):
 
@@ -39,8 +43,8 @@ class XGBoostTrainer:
 
         self.importance_path = importance_path
 
-        os.makedirs("models", exist_ok=True)
-        os.makedirs("graphs", exist_ok=True)
+        Path(self.model_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(self.importance_path).parent.mkdir(parents=True, exist_ok=True)
 
     ########################################################
 
@@ -58,41 +62,16 @@ class XGBoostTrainer:
 
         dataframe = self.load_training_data()
 
-        X = dataframe.drop(
-
-            columns=[
-
-                "question",
-
-                "response",
-
-                "ground_truth",
-
-                "accepted"
-
-            ],
-
-            errors="ignore"
-
-        )
-
-        y = dataframe["accepted"]
-
-        return X, y
+        return dataframe[FeatureVector().feature_names()], dataframe["accepted"]
 
     ########################################################
 
     def train(self):
 
-        X, y = self.prepare_data()
-
-        X_train, X_val, y_train, y_val = train_test_split(
-            X,
-            y,
-            test_size=0.2,
-            random_state=42,
-            stratify=y,
-        )
+        train, val = grouped_split(self.load_training_data())
+        names = FeatureVector().feature_names()
+        X_train, y_train = train[names], train["accepted"]
+        X_val, y_val = val[names], val["accepted"]
 
         positives = y_train.sum()
 
