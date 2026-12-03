@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from pipeline import Pipeline
-from training.truthfulness_labeler import TruthfulnessLabeler
+from evaluation.evaluator import TruthfulnessLabeler
 from training.dataset_generator import DatasetGenerator
 
 
@@ -74,13 +74,13 @@ class TrainingPipeline:
         # Truthfulness Label
         ########################################################
 
-        accepted = self.labeler.label(
+        accepted = self.labeler.assign_label(
 
             response=response,
 
             ground_truth=ground_truth
 
-        )
+        )["accepted"]
 
         ########################################################
         # Save Sample
@@ -96,6 +96,8 @@ class TrainingPipeline:
 
             ground_truth=ground_truth,
 
+            generation_result=result["features"],
+            retrieval_result=result["features"],
             accepted=accepted
 
         )

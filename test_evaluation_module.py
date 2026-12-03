@@ -24,8 +24,8 @@ class DummyValidator:
 
 
 class DummyExtractor:
-    def extract(self, validation):
-        return {"validation_score": validation["confidence"]}
+    def extract(self, *, validation_result, **inputs):
+        return {"validation_score": validation_result["confidence"]}
 
 
 class DummyLabeler:
@@ -34,10 +34,7 @@ class DummyLabeler:
 
 
 def test_compare_systems_returns_summary_for_multiple_systems():
-    evaluator = Evaluator()
-    evaluator.validator = DummyValidator()
-    evaluator.extractor = DummyExtractor()
-    evaluator.labeler = DummyLabeler()
+    evaluator = Evaluator(validator=DummyValidator(), extractor=DummyExtractor(), labeler=DummyLabeler())
 
     dataset = [{"question": "What is AI?", "best_answer": "Artificial intelligence."}]
     systems = {

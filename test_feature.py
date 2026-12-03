@@ -15,7 +15,7 @@ from validation.fact_validator import FactValidator
 
 from feature_engineering.feature_extractor import FeatureExtractor
 from feature_engineering.feature_vector import FeatureVector
-from feature_engineering.csv_logger import CSVLogger
+from feature_engineering.dataset_builder import CSVLogger
 
 
 def main():

@@ -36,6 +36,7 @@ fastapi
 uvicorn
 
 # Frontend
+gradio
 streamlit
 
 # Model Routing
@@ -54,10 +55,12 @@ seaborn
 plotly
 
 # Async Utilities
-asyncio        # Built into Python
+
 nest_asyncio   # For Streamlit compatibility
 
 # Web Retrieval
+beautifulsoup4
+lxml
 duckduckgo-search
 
 # Knowledge Graph Visualization

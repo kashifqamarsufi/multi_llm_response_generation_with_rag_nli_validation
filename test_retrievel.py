@@ -4,10 +4,11 @@ Test Retrieval Module
 """
 
 from retrieval.duckduckgo_retriever import DuckDuckGoRetriever
-from retrieval.context_processor import ContextProcessor
+
 
 
 def main():
+    from retrieval.context_processor import ContextProcessor
 
     print("=" * 100)
     print("RETRIEVAL MODULE TEST")
