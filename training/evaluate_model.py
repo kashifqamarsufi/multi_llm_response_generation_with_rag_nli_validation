@@ -2,10 +2,13 @@
 Evaluate XGBoost
 
 Evaluates the trained Decision Engine
-using test.csv.
+against grouped, held-out proxy labels.
 """
 
-import os
+from pathlib import Path
+from feature_engineering.feature_vector import FeatureVector
+
+ROOT = Path(__file__).resolve().parent
 import joblib
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -13,6 +16,8 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import (
 
     accuracy_score,
+    brier_score_loss,
+    log_loss,
 
     precision_score,
 
@@ -39,9 +44,10 @@ class ModelEvaluator:
 
         self,
 
-        test_path="datasets/test.csv",
+        test_path=ROOT / "datasets/grouped/test.csv",
 
-        model_path="models/xgboost_model.pkl"
+        model_path=ROOT / "models/xgboost_grouped.pkl",
+        graph_dir=ROOT / "graphs/grouped"
 
     ):
 
@@ -49,13 +55,8 @@ class ModelEvaluator:
 
         self.model_path = model_path
 
-        os.makedirs(
-
-            "graphs",
-
-            exist_ok=True
-
-        )
+        self.graph_dir = Path(graph_dir)
+        self.graph_dir.mkdir(parents=True, exist_ok=True)
 
     ##########################################################
 
@@ -73,23 +74,7 @@ class ModelEvaluator:
 
         dataframe = self.load_test_data()
 
-        X = dataframe.drop(
-
-            columns=[
-
-                "question",
-
-                "response",
-
-                "ground_truth",
-
-                "accepted"
-
-            ],
-
-            errors="ignore"
-
-        )
+        X = dataframe[FeatureVector().feature_names()]
 
         y = dataframe["accepted"]
 
@@ -120,6 +105,8 @@ class ModelEvaluator:
         )[:,1]
 
         metrics = {
+            "brier_score": brier_score_loss(y_test, probabilities),
+            "log_loss": log_loss(y_test, probabilities),
 
             "accuracy":
 
@@ -217,7 +204,7 @@ class ModelEvaluator:
 
         plt.savefig(
 
-            "graphs/confusion_matrix.png",
+            self.graph_dir / "confusion_matrix.png",
 
             dpi=300,
 
@@ -243,7 +230,7 @@ class ModelEvaluator:
 
         plt.savefig(
 
-            "graphs/roc_curve.png",
+            self.graph_dir / "roc_curve.png",
 
             dpi=300,
 
@@ -321,6 +308,6 @@ class ModelEvaluator:
 
         print("----------------------------")
 
-        print("graphs/confusion_matrix.png")
+        print(self.graph_dir / "confusion_matrix.png")
 
-        print("graphs/roc_curve.png")
+        print(self.graph_dir / "roc_curve.png")

@@ -2,7 +2,7 @@
 Train XGBoost Decision Engine
 """
 
-import os
+import argparse
 import joblib
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -66,7 +66,7 @@ class XGBoostTrainer:
 
     ########################################################
 
-    def train(self):
+    def train(self, calibrate=False):
 
         train, val = grouped_split(self.load_training_data())
         names = FeatureVector().feature_names()
@@ -189,9 +189,18 @@ class XGBoostTrainer:
 
         ####################################################
 
+        deployed = model
+        if calibrate:
+            # The calibration questions were excluded from fitting the trees.
+            from sklearn.calibration import CalibratedClassifierCV
+            from sklearn.frozen import FrozenEstimator
+
+            deployed = CalibratedClassifierCV(FrozenEstimator(model), method="sigmoid")
+            deployed.fit(X_val, y_val)
+
         joblib.dump(
 
-            model,
+            deployed,
 
             self.model_path
 
@@ -216,15 +225,15 @@ class XGBoostTrainer:
         print("=" * 70)
 
         print(f"\nTraining Accuracy : {train_accuracy:.4f}")
-        print(f"Validation Accuracy : {val_accuracy:.4f}")
-        print(f"Validation Precision : {val_precision:.4f}")
-        print(f"Validation Recall : {val_recall:.4f}")
-        print(f"Validation F1 : {val_f1:.4f}")
-        print(f"Validation ROC-AUC : {val_roc_auc:.4f}")
+        print(f"Tree validation accuracy : {val_accuracy:.4f}")
+        print(f"Tree validation precision : {val_precision:.4f}")
+        print(f"Tree validation recall : {val_recall:.4f}")
+        print(f"Tree validation F1 : {val_f1:.4f}")
+        print(f"Tree validation ROC-AUC : {val_roc_auc:.4f}")
         print(f"Model Saved       : {self.model_path}")
         print(f"Importance Graph  : {self.importance_path}")
 
-        return model
+        return deployed
 
     ########################################################
 
@@ -275,3 +284,9 @@ class XGBoostTrainer:
         )
 
         plt.close()
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Train on the grouped development split")
+    parser.add_argument("--calibrate", action="store_true", help="Fit sigmoid calibration on separate question groups")
+    args = parser.parse_args()
+    name = "xgboost_grouped_calibrated.pkl" if args.calibrate else "xgboost_grouped.pkl"
+    XGBoostTrainer(model_path=ROOT / "models" / name).train(calibrate=args.calibrate)

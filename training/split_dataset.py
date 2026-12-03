@@ -1,4 +1,10 @@
-from dataset_splitter import DatasetSplitter
+# Support module execution and the historical direct-script entry point.
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from training.dataset_splitter import DatasetSplitter
 
 def main():
 
