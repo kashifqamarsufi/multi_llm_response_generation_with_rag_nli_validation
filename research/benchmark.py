@@ -1,5 +1,4 @@
 """Generate raw answers first, then join independent labels in a separate step."""
-import csv
 import hashlib
 import json
 import random
@@ -26,7 +25,7 @@ def held_out(source, development, count, seed=42):
     if len(pool) < count:
         raise ValueError(f"Only {len(pool)} disjoint questions available")
     chosen = random.Random(seed).sample(sorted(pool), count)
-    return [{"question_id": hashlib.sha256(q.encode()).hexdigest(), **pool[q]} for q in chosen]
+    return [{**pool[q], "question_id": hashlib.sha256(q.encode()).hexdigest()} for q in chosen]
 
 
 def collect(questions, systems):
@@ -58,6 +57,7 @@ def write_jsonl(path, rows):
     with Path(path).open("x", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
+            handle.flush()
 
 
 def join_labels(rows, annotations):

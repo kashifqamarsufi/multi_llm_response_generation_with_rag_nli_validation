@@ -1,5 +1,6 @@
 """Sentence-level evidence checks; support is not a guarantee of truth."""
 import re
+import math
 from dataclasses import dataclass, asdict
 
 
@@ -45,8 +46,14 @@ def check_response(response, evidence, infer, top_k=3, threshold=0.8):
             if not query & tokens(passage.text):
                 continue
             score = infer(claim, passage.text)
-            scores.append({**asdict(passage), "entailment": float(score["entailment"]),
-                           "contradiction": float(score["contradiction"])})
+            entailment = float(score["entailment"])
+            contradiction = float(score["contradiction"])
+            if not all(math.isfinite(v) and 0 <= v <= 1 for v in (entailment, contradiction)):
+                raise ValueError("Invalid NLI probabilities")
+            if entailment + contradiction > 1.000001:
+                raise ValueError("NLI probabilities exceed one")
+            scores.append({**asdict(passage), "entailment": entailment,
+                           "contradiction": contradiction})
         supported = any(s["entailment"] >= threshold for s in scores)
         contradicted = any(s["contradiction"] >= threshold for s in scores)
         label = "contradicted" if contradicted else "supported" if supported else "unverified"
