@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.cache/
+.models/
+*.gguf
+*.safetensors
+*.pkl
+*.joblib
+training/datasets/grouped/
+training/graphs/grouped*
+local_runs/
