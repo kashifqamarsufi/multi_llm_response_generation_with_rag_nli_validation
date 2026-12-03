@@ -15,6 +15,8 @@ Returns:
 - Risk Level
 """
 
+import os
+
 try:
     import torch
     from transformers import (
@@ -32,7 +34,7 @@ except ImportError:  # pragma: no cover - optional dependency fallback
 class NLIValidator:
 
     def __init__(self):
-        self.model_name = (
+        self.model_name = os.environ.get("RAG_NLI_CHECKPOINT") or (
             "MoritzLaurer/"
             "DeBERTa-v3-base-mnli-fever-anli"
         )
@@ -49,7 +51,7 @@ class NLIValidator:
             return
 
         self.device = "cpu"
-        if torch.cuda.is_available():
+        if os.environ.get("RAG_NLI_DEVICE") != "cpu" and torch.cuda.is_available():
             try:
                 torch.cuda.empty_cache()
                 self.device = "cuda"
@@ -76,6 +78,8 @@ class NLIValidator:
             int(idx): label.lower()
             for idx, label in self.model.config.id2label.items()
         }
+        if set(self.id2label.values()) != {"entailment", "neutral", "contradiction"}:
+            raise ValueError(f"Unsupported NLI label map: {self.id2label}")
 
     # --------------------------------------------------
 

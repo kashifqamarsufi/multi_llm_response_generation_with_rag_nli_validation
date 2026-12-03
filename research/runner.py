@@ -27,8 +27,8 @@ def read_csv(path):
 
 
 def make_systems(generate, infer, documents, models=MODELS):
-    if len(models) != 3 or len(set(models)) != 3:
-        raise ValueError("Three distinct models are required for this comparison")
+    if len(models) not in (1, 3) or len(set(models)) != 3:
+        raise ValueError("Use one pilot model or three distinct comparison models")
     def baseline(model):
         return lambda q: {"response": generate(model, q), "status": "answered",
                           "details": {"model_calls": 1}}
@@ -40,6 +40,8 @@ def make_systems(generate, infer, documents, models=MODELS):
     systems = {model: baseline(model) for model in models}
     systems["single_rag"] = rag
     systems["single_verified"] = lambda q: adaptive_answer(q, documents[q], generate, infer, models[:1])
+    if len(models) == 1:
+        return systems
     systems["adaptive_verified"] = lambda q: adaptive_answer(q, documents[q], generate, infer, models)
     systems["fixed_budget_verified"] = lambda q: adaptive_answer(q, documents[q], generate, infer, models, early_stop=False)
     return systems
@@ -150,6 +152,8 @@ def main():
         p = sub.add_parser(command)
         for name in names:
             p.add_argument(f"--{name}", required=True)
+        if command in {"run", "score"}:
+            p.add_argument("--pilot", action="store_true", help="Compare TinyLlama direct, RAG and verified RAG")
         if command == "prepare":
             p.add_argument("--count", type=int, default=100)
         if command == "run":
@@ -173,13 +177,14 @@ def main():
         if Path(args.output).exists() or Path(args.manifest).exists():
             raise FileExistsError("Use new output and manifest paths")
         base_url = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
-        inventory = model_inventory(base_url, MODELS)
+        models = MODELS[:1] if args.pilot else MODELS
+        inventory = model_inventory(base_url, models)
         nli = NLIValidator()
         if not nli.available:
             raise RuntimeError("NLI dependencies unavailable")
         def generate(model, prompt):
             return request_chat(base_url, inventory["models"][model]["tag"], prompt)
-        systems = make_systems(generate, nli.validate, documents)
+        systems = make_systems(generate, nli.validate, documents, models)
         manifest = run_manifest({"questions": args.questions, "evidence": args.evidence,
                                  "development": args.development}, inventory, nli.model_name, systems)
         with Path(args.manifest).open("x", encoding="utf-8") as handle:
@@ -188,9 +193,10 @@ def main():
     elif args.command == "annotate":
         write_jsonl(args.output, annotation_rows(read_jsonl(args.results), read_jsonl(args.questions)))
     else:
+        expected = (MODELS[0], "single_rag", "single_verified") if args.pilot else (
+            *MODELS, "single_rag", "single_verified", "adaptive_verified", "fixed_budget_verified")
         report = score_rows(read_jsonl(args.results), read_jsonl(args.annotations), read_jsonl(args.questions),
-                            expected_systems=(*MODELS, "single_rag", "single_verified",
-                                              "adaptive_verified", "fixed_budget_verified"), compare=True)
+                            expected_systems=expected, compare=True)
         with Path(args.output).open("x", encoding="utf-8") as handle:
             json.dump(report, handle, indent=2, allow_nan=False)
 
