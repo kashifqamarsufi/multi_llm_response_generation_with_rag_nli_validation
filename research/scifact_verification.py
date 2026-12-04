@@ -9,7 +9,6 @@ from research.benchmark import write_jsonl
 from research.evidence import Passage, PassageIndex, check_response
 from research.statistics import paired_yield_difference
 from research.runtime import file_digest
-from validation.nli_validation import NLIValidator
 
 
 def evaluate(corpus, claims, infer):
@@ -46,6 +45,7 @@ def main():
     with tarfile.open(args.archive, "r:gz") as archive:
         corpus = {str(d["doc_id"]): d["abstract"] for d in map(json.loads, archive.extractfile("data/corpus.jsonl"))}
         claims = list(map(json.loads, archive.extractfile("data/claims_dev.jsonl")))
+    from validation.nli_validation import NLIValidator
     validator = NLIValidator()
     if not validator.available:
         raise RuntimeError("NLI dependencies unavailable")
