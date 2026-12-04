@@ -14,3 +14,44 @@ The development checkout started at `5c9a4ff`. GitHub compare and local Git hist
 | CSV audit with `csv.DictReader` and `research.benchmark.key` | 500 development rows, 149 unique questions. The 400/100 legacy row split shares 33 questions. Of 100 legacy comparison questions, 86 appear in the training partition and 100 appear in the full development pool. |
 
 The historical comparison cannot estimate generalization to unseen questions. Normalized exact-text matching also leaves paraphrases and benchmark content reproduced by retrieval as potential leakage paths.
+
+## Test replay and changes
+
+Replayed each commit from an independent `git archive --format=zip <revision>` snapshot outside the checkout. Ran `python -m unittest discover -s research_tests` inside each snapshot after installing dependencies. All checks passed.
+
+| Revision | Checks | Subject |
+| --- | ---: | --- |
+| 0012855 | 3 | Grouped split and decision-model schema |
+| f06aded | 9 | Independent labels and sentence checks |
+| e2d0f26 | 13 | Model escalation |
+| 9087062 | 16 | Frozen manifests and annotation workflow |
+| 41695d8 | 18 | Probability bounds and question IDs |
+| 671a947 | 22 | Paired comparisons and annotation IDs |
+| ec3cfad | 26 | Runtime provenance and cost metrics |
+| 5c9a4ff | 29 | Generation and NLI smoke fixtures |
+
+The repository-wide baseline `python -m pytest -q --continue-on-collection-errors` produced 30 passes, two failures and seven collection errors. Causes included missing graph or vector dependencies, an obsolete logger import, a missing historical dashboard reader, an evaluator fixture with an outdated feature-extraction signature and a model demo that prompted for keyboard input during import. Six files under `test/` are empty. Interactive demonstration programs are separate from automated assertions.
+
+Regression runs after the NLI fixture change, annotation-integrity change and fusion change passed 30, 31 and 32 research tests respectively. The calibration and retrieval changes also passed the 32-test suite. With the legacy fixes, repository-wide pytest passed 38 tests plus four subtests. This checks code paths; live inference and comparison results are recorded separately.
+
+* The negative NLI smoke fixture now requires a contradiction. Neutral output previously passed.
+* Scoring rejects edits to displayed question, answer or reference text and mismatches against the question manifest.
+* Fusion preserves short answers and associates each retained sentence with its source model after deduplication.
+* Passage selection handles identical passages once and weights rarer terms more heavily. With empty evidence the adaptive system preserves one candidate for annotation and abstains; the fixed-budget control spends its full budget.
+* The grouped evaluator uses the same feature schema and model directory as inference. Sigmoid calibration has a separate artifact, and held-out evaluation reports Brier score and log loss.
+* An AST import audit parsed 101 tracked Python files at this stage and found no unresolved absolute project-module import in that scan. It did not exercise optional backends.
+
+Full test stdout and run artifacts are under `D:\RAG-NLI\audit`. Dependency versions for the tested environment accompany this report. Commits use a local Codex identity. Existing historical weights and CSVs remain in the original history.
+
+## Hardware and data acquisition
+
+WinGet installed Git 2.56.1 and Ollama 0.40.19. The Ollama user setting points to `D:\RAG-NLI\.models\ollama`. A loopback-only benchmark server loaded TinyLlama. The local server reported 2.9 GiB available RAM at startup. Cold/warm client timings were 3.771/0.609 seconds. Both returned the same correct seven-word answer. The server reported eight generated tokens and zero bytes of VRAM. The separate pinned NLI fixture correctly distinguished the affirmative and negated Paris claims.
+
+The pilot used `research.runner prepare --count 8` with the repository's TruthfulQA source and the full 500-row development file. The default DDGS backend failed on its first question with “No results found”; the original zero-length snapshot was retained as failure evidence. A separate exploratory snapshot used each question and manually selected publisher domains, retaining up to 24 words of the first matching web search snippet. Passages can be truncated or irrelevant. This is an acquisition substitution and limits external validity. Search selection preceded generation. Historical and final benchmark results should not be pooled with this pilot.
+
+## Final CPU runs and regressions
+
+* Installed the pinned verifier outside the checkout. The first real pilot exposed a cardinality check that rejected a one-model run. Fixed the check, added a regression for all three pilot system names, and reran the command against fresh outputs. The eight-question run completed all 24 conditions. The blinded file contains 24 outstanding labels.
+* Ran `python -m research.scifact_retrieval` and `python -m research.scifact_verification` on the SciFact archive. Item-level files and both JSON summaries are in the audit directory. Checked all 188 unique stance IDs and reconciled the support, contradiction and unverified counts against the summary.
+* The asynchronous fallback client now offloads blocking HTTP to a worker and validates generation text. The dashboard pipeline flags missing evidence or unavailable NLI and reports unassessed output when scoring is disabled. Regeneration now includes the previous candidate and frozen evidence. The three-model dashboard path still requires a live integration run.
+* Ran `python -m pip check` successfully. The final repository-wide `python -m pytest -q` run passed 41 tests and four subtests in 28.20 seconds. The paired Brier interval, SciFact outcomes, full commands and pilot limitations are in [the validation report](local_validation.md).

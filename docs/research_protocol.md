@@ -28,4 +28,4 @@ Report answer correctness, coverage, error among accepted answers, verification 
 
 ## Status
 
-Phase 1: integrity fixes and tests authored. Real inference, independently labeled data, claim-level verification, full ablations and validated results are pending. No research performance improvement has been established.
+Local validation includes a CPU TinyLlama and NLI smoke test, an eight-question generation pilot, grouped proxy calibration, and independently annotated SciFact component comparisons. The full multi-generator comparison and independent review of open-ended answers are pending. See the [experimental report](local_validation.md).
