@@ -115,7 +115,19 @@ class Pipeline:
 
     def assess_candidate(self, features, context, attempt):
         if self.use_decision_engine and context.strip() and self.validator.nli.available:
-            return self.decision_engine.decide(features, attempt)
+            decision = self.decision_engine.decide(features, attempt)
+            if decision["accepted"]:
+                from research.relevance import answer_relevance, THRESHOLD
+                try:
+                    score = answer_relevance(features["query"], features["response"])
+                    decision["relevance_score"] = score
+                    if score < THRESHOLD:
+                        decision.update(accepted=False, reason="nonresponsive",
+                                        action="REGENERATE" if attempt < self.max_attempts else "FLAG")
+                except Exception as exc:
+                    decision.update(accepted=False, action="FLAG", reason="relevance_verifier_error",
+                                    error_type=type(exc).__name__)
+            return decision
         if not self.use_decision_engine:
             action, reason = "UNASSESSED", "Decision engine disabled"
         else:

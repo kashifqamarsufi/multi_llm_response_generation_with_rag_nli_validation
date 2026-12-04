@@ -9,6 +9,7 @@ Supports
 3. Generate responses from all models in parallel
 """
 
+import os
 import asyncio
 import time
 
@@ -121,39 +122,22 @@ class ModelManager:
 
         start = time.time()
 
-        tasks = [
+        async def generate_model(model):
+            try:
+                return await self.generate_one_model(
+                    model=model, prompt=f"{state.query}\n{state.feedback}" if state.feedback else state.query,
+                    num_responses=num_responses, temperature=temperature)
+            except Exception as exc:
+                state.log(f"Generator {model} failed: {type(exc).__name__}: {exc}")
+                return []
 
-            self.generate_one_model(
-
-                model=model,
-
-                prompt=f"{state.query}\n{state.feedback}" if state.feedback else state.query,
-
-                num_responses=num_responses,
-
-                temperature=temperature
-
-            )
-
-            for model in self.models
-
-        ]
-
-        results = await asyncio.gather(*tasks)
-
-        state.raw_responses = {
-
-            model: responses
-
-            for model, responses in zip(
-
-                self.models,
-
-                results
-
-            )
-
-        }
+        if os.environ.get("OLLAMA_MAX_LOADED_MODELS") == "1":
+            results = [await generate_model(model) for model in self.models]
+        else:
+            results = await asyncio.gather(*(generate_model(model) for model in self.models))
+        state.raw_responses = {m: rows for m, rows in zip(self.models, results) if rows}
+        if not state.raw_responses:
+            raise RuntimeError("All dashboard generators failed: " + " | ".join(state.logs[-len(self.models):]))
 
         state.generation_time = (
 
@@ -163,7 +147,7 @@ class ModelManager:
 
         state.log(
 
-            f"Generated {num_responses} responses from {len(self.models)} models."
+            f"Collected {sum(map(len, state.raw_responses.values()))} responses from {len(state.raw_responses)} models."
 
         )
 

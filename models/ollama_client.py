@@ -39,13 +39,24 @@ class OllamaClient:
         }
         return aliases.get(normalized, normalized)
 
+    @staticmethod
+    def _options(temperature):
+        options = {"temperature": temperature}
+        budget = os.environ.get("RAG_NLI_DASHBOARD_NUM_PREDICT")
+        if budget is not None:
+            limit = int(budget)
+            if limit < 1:
+                raise ValueError("Dashboard token budget must be positive")
+            options["num_predict"] = limit
+        return options
+
     def _generate_via_http(self, model, prompt, temperature=0.8, timeout=300):
         normalized_model = self._normalize_model_name(model)
         payload = {
             "model": normalized_model,
             "prompt": prompt,
             "stream": False,
-            "options": {"temperature": temperature},
+            "options": self._options(temperature),
         }
         request_data = json.dumps(payload).encode("utf-8")
         request = urllib.request.Request(
@@ -80,7 +91,7 @@ class OllamaClient:
                     self.client.chat(
                         model=self._normalize_model_name(model),
                         messages=[{"role": "user", "content": prompt}],
-                        options={"temperature": temperature},
+                        options=self._options(temperature),
                     ),
                     timeout=timeout,
                 )

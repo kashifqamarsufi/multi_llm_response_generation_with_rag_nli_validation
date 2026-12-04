@@ -80,8 +80,12 @@ def _run_pipeline_impl(query: str):
             "execution_time": 0.0,
         })
     else:
-        pipeline = get_pipeline()
-        result = pipeline.run(query)
+        try:
+            pipeline = get_pipeline()
+            result = pipeline.run(query)
+        except Exception as exc:
+            result = {"status": "ERROR", "response": "", "decision": {"action": "ERROR"},
+                      "logs": [f"{type(exc).__name__}: {exc}"]}
         entry = _prepare_run_entry(query, result)
     RUN_HISTORY.append(entry)
 
@@ -147,7 +151,7 @@ def run_pipeline_with_timeout(query: str):
 
     future = _EXECUTOR.submit(_run_pipeline_impl, query)
     try:
-        return future.result(timeout=0)
+        return (*future.result(timeout=0), format_elapsed_time())
     except TimeoutError:
         return placeholder
     except BaseException as exc:

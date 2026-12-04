@@ -230,8 +230,11 @@ def fig_to_bytes(fig):
     buffer = io.BytesIO()
     fig.savefig(buffer, format="png", dpi=140, bbox_inches="tight")
     buffer.seek(0)
-    img = Image.open(buffer).convert("RGBA")
-    return img
+    with Image.open(buffer) as image:
+        result = image.convert("RGBA")
+    buffer.close()
+    plt.close(fig)
+    return result
 
 
 def build_similarity_heatmap(entry: Dict[str, Any]):
