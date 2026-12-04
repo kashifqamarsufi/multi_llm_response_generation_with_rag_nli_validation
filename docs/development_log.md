@@ -55,3 +55,7 @@ The pilot used `research.runner prepare --count 8` with the repository's Truthfu
 * Ran `python -m research.scifact_retrieval` and `python -m research.scifact_verification` on the SciFact archive. Item-level files and both JSON summaries are in the audit directory. Checked all 188 unique stance IDs and reconciled the support, contradiction and unverified counts against the summary.
 * The asynchronous fallback client now offloads blocking HTTP to a worker and validates generation text. The dashboard pipeline flags missing evidence or unavailable NLI and reports unassessed output when scoring is disabled. Regeneration now includes the previous candidate and frozen evidence. The three-model dashboard path still requires a live integration run.
 * Ran `python -m pip check` successfully. The final repository-wide `python -m pytest -q` run passed 41 tests and four subtests in 28.20 seconds. The paired Brier interval, SciFact outcomes, full commands and pilot limitations are in [the validation report](local_validation.md).
+
+## Publication verification
+
+A fresh offline pytest run passed 41 tests and four subtests in 24.19 seconds. The pilot input hashes matched the recorded run manifest, and regenerating the blinded candidates reproduced all 24 records. The [publication archive](../evaluation/results/local_validation_2026-12-04/README.md) contains the individual artifacts and their checksums.

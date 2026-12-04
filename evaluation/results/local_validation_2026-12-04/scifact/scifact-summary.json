@@ -1,0 +1,20 @@
+{
+  "archive_sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",
+  "annotated_claims": 188,
+  "complete_rationale_hits_at_3": {
+    "idf": 146,
+    "overlap": 146
+  },
+  "paired_difference": {
+    "n_questions": 188,
+    "difference": 0.0,
+    "ci95": [
+      -0.0425531914893617,
+      0.0425531914893617
+    ],
+    "candidate_only_correct": 8,
+    "baseline_only_correct": 8,
+    "resamples": 2000,
+    "seed": 42
+  }
+}

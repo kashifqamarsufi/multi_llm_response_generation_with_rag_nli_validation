@@ -1,0 +1,48 @@
+{
+  "n": 188,
+  "model": "D:\\RAG-NLI\\.models\\nli\\6f5cf0a2b59cabb106aca4c287eed12e357e90eb",
+  "archive_sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",
+  "metrics": {
+    "always_support": {
+      "correct": 124,
+      "unverified": 0,
+      "contradictions_detected": 0
+    },
+    "nli_top_1": {
+      "correct": 53,
+      "unverified": 126,
+      "contradictions_detected": 25
+    },
+    "nli_top_3": {
+      "correct": 83,
+      "unverified": 84,
+      "contradictions_detected": 40
+    }
+  },
+  "top_3_minus_baseline_accuracy": {
+    "nli_top_1": {
+      "n_questions": 188,
+      "difference": 0.1595744680851064,
+      "ci95": [
+        0.11170212765957446,
+        0.2127659574468085
+      ],
+      "candidate_only_correct": 30,
+      "baseline_only_correct": 0,
+      "resamples": 2000,
+      "seed": 42
+    },
+    "always_support": {
+      "n_questions": 188,
+      "difference": -0.21808510638297873,
+      "ci95": [
+        -0.32978723404255317,
+        -0.10638297872340426
+      ],
+      "candidate_only_correct": 40,
+      "baseline_only_correct": 81,
+      "resamples": 2000,
+      "seed": 42
+    }
+  }
+}

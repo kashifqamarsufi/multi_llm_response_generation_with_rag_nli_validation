@@ -1,0 +1,224 @@
+.............................FF.                                     [100%]
+=================================== ERRORS ====================================
+______________________ ERROR collecting test_analysis.py ______________________
+ImportError while importing test module 'D:\RAG-NLI\project\test_analysis.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\KSA\anaconda3\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test_analysis.py:9: in <module>
+    from analysis.visualization import Visualizer
+analysis\visualization.py:15: in <module>
+    import networkx as nx
+E   ModuleNotFoundError: No module named 'networkx'
+______________________ ERROR collecting test_feature.py _______________________
+ImportError while importing test module 'D:\RAG-NLI\project\test_feature.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\KSA\anaconda3\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test_feature.py:18: in <module>
+    from feature_engineering.csv_logger import CSVLogger
+E   ModuleNotFoundError: No module named 'feature_engineering.csv_logger'
+_______________________ ERROR collecting test_models.py _______________________
+test_models.py:67: in <module>
+    asyncio.run(main())
+C:\Users\KSA\anaconda3\Lib\asyncio\runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\asyncio\base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+test_models.py:12: in main
+    state.query = input("Enter Query : ")
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+..\.venv\Lib\site-packages\_pytest\capture.py:229: in read
+    raise OSError(
+E   OSError: pytest: reading from stdin while output is captured!  Consider using `-s`.
+------------------------------- Captured stdout -------------------------------
+Enter Query : 
+_____________________ ERROR collecting test_retrievel.py ______________________
+ImportError while importing test module 'D:\RAG-NLI\project\test_retrievel.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\KSA\anaconda3\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test_retrievel.py:7: in <module>
+    from retrieval.context_processor import ContextProcessor
+retrieval\context_processor.py:31: in <module>
+    import faiss
+E   ModuleNotFoundError: No module named 'faiss'
+_____________________ ERROR collecting test_synthesis.py ______________________
+ImportError while importing test module 'D:\RAG-NLI\project\test_synthesis.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\KSA\anaconda3\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test_synthesis.py:8: in <module>
+    from analysis.visualization import Visualizer
+analysis\visualization.py:15: in <module>
+    import networkx as nx
+E   ModuleNotFoundError: No module named 'networkx'
+_________________ ERROR collecting tests/test_ui_callbacks.py _________________
+ImportError while importing test module 'D:\RAG-NLI\project\tests\test_ui_callbacks.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\KSA\anaconda3\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_ui_callbacks.py:9: in <module>
+    from ui import callbacks
+ui\callbacks.py:12: in <module>
+    from ui.visuals import (
+ui\visuals.py:9: in <module>
+    import networkx as nx
+E   ModuleNotFoundError: No module named 'networkx'
+__________________ ERROR collecting tests/test_ui_visuals.py __________________
+ImportError while importing test module 'D:\RAG-NLI\project\tests\test_ui_visuals.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\KSA\anaconda3\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_ui_visuals.py:6: in <module>
+    from ui.visuals import build_feature_heatmap, build_timeline_plot
+ui\visuals.py:9: in <module>
+    import networkx as nx
+E   ModuleNotFoundError: No module named 'networkx'
+================================== FAILURES ===================================
+___________________ test_load_history_creates_missing_file ____________________
+
+tmp_path = WindowsPath('C:/Users/KSA/AppData/Local/Temp/pytest-of-KSA/pytest-0/test_load_history_creates_miss0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000293B3963C80>
+
+    def test_load_history_creates_missing_file(tmp_path, monkeypatch):
+        module_name = "app"
+        dummy_pipeline = types.ModuleType("pipeline")
+    
+        class DummyPipeline:
+            def __init__(self, *args, **kwargs):
+                pass
+    
+            def run(self, query):
+                return {}
+    
+        dummy_pipeline.Pipeline = DummyPipeline
+        monkeypatch.setitem(sys.modules, "pipeline", dummy_pipeline)
+    
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(sys, "path", [str(tmp_path)] + [p for p in sys.path if p != str(tmp_path)])
+    
+        if module_name in sys.modules:
+            del sys.modules[module_name]
+    
+>       app = importlib.import_module(module_name)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+D:\RAG-NLI\project\test_app_history.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\KSA\anaconda3\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+name = 'app', import_ = <function _gcd_import at 0x000002939E9580E0>
+
+>   ???
+E   ModuleNotFoundError: No module named 'app'
+
+<frozen importlib._bootstrap>:1324: ModuleNotFoundError
+__________ test_compare_systems_returns_summary_for_multiple_systems __________
+
+    def test_compare_systems_returns_summary_for_multiple_systems():
+        evaluator = Evaluator()
+        evaluator.validator = DummyValidator()
+        evaluator.extractor = DummyExtractor()
+        evaluator.labeler = DummyLabeler()
+    
+        dataset = [{"question": "What is AI?", "best_answer": "Artificial intelligence."}]
+        systems = {
+            "single_llm": lambda question: f"answer for {question}",
+            "full_pipeline": lambda question: f"pipeline answer for {question}",
+        }
+    
+>       summary = evaluator.compare_systems(
+            systems,
+            dataset,
+            retrieval_function=lambda question: "context",
+            include_latency=False,
+        )
+
+test_evaluation_module.py:48: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+evaluation\evaluator.py:221: in compare_systems
+    summaries[name] = self.evaluate_system(
+evaluation\evaluator.py:209: in evaluate_system
+    results = self.evaluate_dataset(
+evaluation\evaluator.py:170: in evaluate_dataset
+    result = self.evaluate(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <evaluation.evaluator.Evaluator object at 0x00000293B39CCD40>
+system = <function test_compare_systems_returns_summary_for_multiple_systems.<locals>.<lambda> at 0x00000293B3C2D4E0>
+question = 'What is AI?', retrieved_context = 'context'
+reference_answer = 'Artificial intelligence.'
+response = 'answer for What is AI?', generation_kwargs = None
+include_latency = False
+
+    def evaluate(
+        self,
+        system,
+        question,
+        retrieved_context,
+        reference_answer,
+        response=None,
+        generation_kwargs=None,
+        include_latency=True,
+    ):
+        start_time = time.perf_counter()
+    
+        if response is None:
+            response = self._get_response(system, question, generation_kwargs=generation_kwargs)
+        else:
+            response = self._extract_response(response)
+    
+        validation = self.validator.validate(response, retrieved_context)
+        model_name = getattr(system, "model_name", None) or getattr(system, "__name__", None) or "unknown"
+        retrieval_result = {
+            "retrieval_score": 0.0,
+            "documents_retrieved": 0,
+            "context_length": len(retrieved_context or ""),
+        }
+>       features = self.extractor.extract(
+            query=question,
+            model_name=model_name,
+            response=response,
+            retrieved_context=retrieved_context,
+            retrieval_result=retrieval_result,
+            validation_result=validation,
+        )
+E       TypeError: DummyExtractor.extract() got an unexpected keyword argument 'query'
+
+evaluation\evaluator.py:132: TypeError
+=========================== short test summary info ===========================
+FAILED test_app_history.py::test_load_history_creates_missing_file - ModuleNo...
+FAILED test_evaluation_module.py::test_compare_systems_returns_summary_for_multiple_systems
+ERROR test_analysis.py
+ERROR test_feature.py
+ERROR test_models.py - OSError: pytest: reading from stdin while output is ca...
+ERROR test_retrievel.py
+ERROR test_synthesis.py
+ERROR tests/test_ui_callbacks.py
+ERROR tests/test_ui_visuals.py
+2 failed, 30 passed, 7 errors, 4 subtests passed in 48.15s

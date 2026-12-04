@@ -1,0 +1,21 @@
+{
+  "kind": "runtime_smoke_test",
+  "model": {
+    "tag": "tinyllama:latest",
+    "digest": "2644915ede352ea7bdfaff0bfac0be74c719d5d5202acb63a6fb095b52f394a4"
+  },
+  "ollama_version": "0.40.19",
+  "response": "The capital of France is Paris.",
+  "generation_seconds": 0.6094797999999173,
+  "nli": null,
+  "cpu_only_requested": true,
+  "server_timing_ns_and_token_counts": {
+    "total_duration": 581023500,
+    "load_duration": 28676200,
+    "prompt_eval_count": 47,
+    "prompt_eval_duration": 80853000,
+    "eval_count": 8,
+    "eval_duration": 421005000,
+    "done_reason": "stop"
+  }
+}

@@ -1,5 +1,7 @@
 # Local experimental validation
 
+The [published run archive](../evaluation/results/local_validation_2026-12-04/README.md) contains the frozen inputs, raw results, annotation form, checksums and replay instructions.
+
 ## Runtime and architecture
 
 Python 3.12.7, Windows x64, i7-4600M, two cores and four threads. The checkout is on D:. The environment, download cache and Ollama blobs are siblings of the checkout. Activate the environment from the repository root with `..\.venv\Scripts\Activate.ps1`. Use `python -m` for the commands below.
