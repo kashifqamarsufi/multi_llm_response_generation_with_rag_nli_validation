@@ -6,32 +6,32 @@ Complete orchestration of the project.
 Pipeline Flow
 
 User Query
-      │
-      ▼
+      â”‚
+      â–¼
 Generate Responses
-      │
-      ▼
+      â”‚
+      â–¼
 Self Consistency
-      │
-      ▼
+      â”‚
+      â–¼
 Response Selection
-      │
-      ▼
+      â”‚
+      â–¼
 Semantic Synthesis
-      │
-      ▼
+      â”‚
+      â–¼
 RAG Retrieval
-      │
-      ▼
+      â”‚
+      â–¼
 Validation
-      │
-      ▼
+      â”‚
+      â–¼
 Feature Engineering
-      │
-      ▼
+      â”‚
+      â–¼
 Decision Engine
-      │
-      ▼
+      â”‚
+      â–¼
 Accept
 Regenerate
 Flag
@@ -113,10 +113,15 @@ class Pipeline:
     # Create Pipeline State
     ###########################################################
 
-    def assess_candidate(self, features, context, attempt, documents=None):
+    def assess_candidate(self, features, context, attempt, documents=None, selected=None):
         if self.use_decision_engine and context.strip() and self.validator.nli.available:
             decision = self.decision_engine.decide(features, attempt)
-            if decision["accepted"]:
+            # Unanimous, verified answers rejected by the proxy go to review.
+            # Regenerating them can replace a complete answer with prompt text.
+            unanimous = (decision.get("action") == "REGENERATE" and bool(selected)
+                         and len(selected) >= 3 and all(
+                             text.strip() == features["response"].strip() for text in selected.values()))
+            if decision["accepted"] or unanimous:
                 from research.evidence import check_response, passages
                 from research.relevance import answer_relevance, THRESHOLD
                 action = "REGENERATE" if attempt < self.max_attempts else "FLAG"
@@ -124,6 +129,8 @@ class Pipeline:
                     evidence = documents if documents is not None else [{"url": "context", "content": context}]
                     verification = check_response(features["response"], passages(evidence), self.validator.nli.validate)
                     decision["evidence_check"] = verification
+                    if unanimous and not verification["supported"]:
+                        return decision
                     if not verification["supported"]:
                         decision.update(accepted=False, reason="insufficient_support", action=action)
                         return decision
@@ -131,7 +138,9 @@ class Pipeline:
                     decision["relevance_score"] = score
                     if not 0 <= score <= 1:
                         raise ValueError("Invalid relevance score")
-                    if score < THRESHOLD:
+                    if unanimous and score >= THRESHOLD:
+                        decision.update(action="FLAG", reason="verified_unanimous_proxy_disagreement")
+                    elif score < THRESHOLD:
                         decision.update(accepted=False, reason="nonresponsive", action=action)
                 except Exception as exc:
                     decision.update(accepted=False, action="FLAG", reason="verifier_error",
@@ -507,7 +516,7 @@ class Pipeline:
         # 7. Decision Engine
         # =====================================================
 
-        decision = self.assess_candidate(features, retrieved_context, state.retry_count + 1, state.retrieved_documents)
+        decision = self.assess_candidate(features, retrieved_context, state.retry_count + 1, state.retrieved_documents, state.selected_responses)
 
         state.decision = decision["action"]
 
