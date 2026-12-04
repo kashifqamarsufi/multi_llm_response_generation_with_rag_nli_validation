@@ -38,14 +38,16 @@ def build_intra_similarity_graph(entry: Dict[str, Any]):
         fig.tight_layout()
         return fig
 
-    # Get responses from the last attempt
-    attempt = history[-1] if history else {}
-    responses = attempt.get("responses", [])
-    # Get responses from the last attempt and normalize to a list
-    if isinstance(responses, dict):
-        # convert dict of responses (e.g., by model name) to an ordered list of texts
-        responses = list(responses.values())
-    
+    grouped = history[-1]["responses"]
+    if isinstance(grouped, dict):
+        named = [(f"{model} {i}", text) for model, group in grouped.items()
+                 for i, text in enumerate(group if isinstance(group, list) else [group], 1)]
+        labels = [name for name, _ in named]
+        responses = [text for _, text in named]
+    else:
+        responses = grouped
+        labels = [f"R{i+1}" for i in range(len(responses))]
+
     if len(responses) < 2:
         fig, ax = plt.subplots(figsize=(6, 4))
         ax.text(0.5, 0.5, f"Only {len(responses)} response(s)", ha="center", va="center")
@@ -65,9 +67,9 @@ def build_intra_similarity_graph(entry: Dict[str, Any]):
     image = ax.imshow(similarity_matrix, cmap="RdYlGn", vmin=0, vmax=1)
     ax.set_xticks(range(n))
     ax.set_yticks(range(n))
-    ax.set_xticklabels([f"R{i+1}" for i in range(n)], fontsize=10)
-    ax.set_yticklabels([f"R{i+1}" for i in range(n)], fontsize=10)
-    ax.set_title("Intra-Response Similarity (Between Model Responses)")
+    ax.set_xticklabels(labels, rotation=90, fontsize=8)
+    ax.set_yticklabels(labels, fontsize=8)
+    ax.set_title("Pairwise Text Similarity (SequenceMatcher)")
     
     # Add text annotations
     for i in range(n):
@@ -534,32 +536,15 @@ def build_similarity_network(entry: Dict[str, Any]):
 
 
 def build_feedback_display(entry: Dict[str, Any]) -> str:
-    """Generate feedback text based on validation results."""
-    if not entry:
-        return "No entry data available."
-    
-    try:
-        from synthesis.feedback_generator import FeedbackGenerator
-        
-        validation = entry.get("validation", {})
-        feedback_gen = FeedbackGenerator()
-        
-        consensus_score = validation.get("consensus_score", 0.5)
-        nli_scores = validation.get("nli_scores", {"entailment": 0.5, "neutral": 0.3, "contradiction": 0.2})
-        retrieval_confidence = validation.get("retrieval_confidence", 0.7)
-        self_consistency = validation.get("self_consistency", {})
-        
-        feedback_result = feedback_gen.generate(
-            consensus_score=consensus_score,
-            nli_scores=nli_scores,
-            retrieval_confidence=retrieval_confidence,
-            self_consistency_scores=self_consistency
-        )
-        
-        if isinstance(feedback_result, dict):
-            feedback_list = feedback_result.get("feedback_list", [])
-            return "\n".join(feedback_list) if feedback_list else "No feedback available."
-        else:
-            return str(feedback_result)
-    except Exception as e:
-        return f"Feedback generation error: {e}"
+    """Display the recorded decision and measured evidence signal."""
+    decision = entry.get("decision") or {}
+    lines = [str(value) for value in (decision.get("action"), decision.get("reason")) if value]
+    if entry.get("status") == "ERROR":
+        lines.extend(entry.get("logs", []))
+    validation = entry.get("validation") or {}
+    for key in ("entailment", "neutral", "contradiction"):
+        if isinstance(validation.get(key), (int, float)):
+            lines.append(f"{key.capitalize()} = {validation[key]:.3f}")
+    if "relevance_score" in decision:
+        lines.append(f"Answer relevance = {decision['relevance_score']:.3f}")
+    return "\n".join(lines) or "No decision or validation measurements available."

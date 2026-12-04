@@ -137,3 +137,10 @@ def test_dashboard_proxy_acceptance_requires_sentence_entailment():
     result = pipeline.assess_candidate({"query": QUESTION, "response": "Paris is in Japan."}, "Paris is in France.", 2)
     assert result["action"] == "FLAG"
     assert result["reason"] == "insufficient_support"
+
+
+def test_dashboard_feedback_uses_observations_without_default_scores():
+    from ui.visuals import build_feedback_display
+    assert "measurements available" in build_feedback_display({"features": {}})
+    feedback = build_feedback_display({"decision": {"action": "FLAG"}, "validation": {"neutral": 0.87}})
+    assert "0.870" in feedback and "Entailment" not in feedback

@@ -113,25 +113,6 @@ def run_pipeline_with_timeout(query: str):
     # Return immediately so Gradio shows the initial response while the pipeline
     # runs in the background. The dashboard will refresh afterward through
     # refresh_dashboard() using the latest history entry.
-    if RUN_HISTORY and RUN_HISTORY[-1].get("query") == query:
-        latest = RUN_HISTORY[-1]
-        return (
-            latest.get("response", "Starting pipeline..."),
-            latest.get("decision", {}).get("action", ""),
-            latest.get("decision", {}).get("accept_probability", 0.0),
-            latest.get("validation", {}),
-            latest.get("features", {}),
-            RUN_HISTORY,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            build_feedback_display(latest),
-            format_elapsed_time(),
-        )
-
     placeholder = (
         "Starting pipeline...",
         "",

@@ -104,10 +104,19 @@ Final Year Project Dashboard
             timer_text,
         ])
 
+        rendered_count = gr.State(-1)
+
+        def refresh_changed(count):
+            from ui.callbacks import RUN_HISTORY, format_elapsed_time
+            current = len(RUN_HISTORY)
+            if current == count:
+                return (*[gr.skip() for _ in range(13)], format_elapsed_time(), current)
+            return (*refresh_dashboard_with_timer(), current)
+
         timer = gr.Timer(1.0)
         timer.tick(
-            fn=refresh_dashboard_with_timer,
-            inputs=None,
+            fn=refresh_changed,
+            inputs=rendered_count,
             outputs=[
                 final_response,
                 decision,
@@ -123,6 +132,7 @@ Final Year Project Dashboard
                 network_image,
                 feedback_text,
                 timer_text,
+                rendered_count,
             ],
         )
 
@@ -138,7 +148,7 @@ def _choose_port(preferred: int = 7865) -> int:
         s.listen(1)
         port = preferred
     except OSError:
-        # preferred unavailable — request an ephemeral port from the OS
+        # preferred unavailable â€” request an ephemeral port from the OS
         s_ep = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s_ep.bind(("0.0.0.0", 0))
         port = s_ep.getsockname()[1]
