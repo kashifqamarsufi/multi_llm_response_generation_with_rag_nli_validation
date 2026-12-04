@@ -1,0 +1,137 @@
+FFFFFFFFFFFFFFF                                                          [100%]
+================================== FAILURES ===================================
+_______________ test_timeout_recovers_and_counts_failed_attempt _______________
+research_tests\test_review.py:19: in test_timeout_recovers_and_counts_failed_attempt
+    result = adaptive_answer(QUESTION, DOCS, generator, entail, ["a", "b"])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+research\controller.py:27: in adaptive_answer
+    candidate = generate(model, prompt)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1139: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1143: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1202: in _execute_mock_call
+    raise result
+E   TimeoutError: timeout
+_____________________ test_all_generators_fail_with_trace _____________________
+research_tests\test_review.py:29: in test_all_generators_fail_with_trace
+    assert row["details"]["model_calls"] == 2
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'model_calls'
+_____________ test_supported_but_nonresponsive_candidate_abstains _____________
+research_tests\test_review.py:35: in test_supported_but_nonresponsive_candidate_abstains
+    assert result["status"] == "abstained"
+E   AssertionError: assert 'answered' == 'abstained'
+E     
+E     - abstained
+E     + answered
+___________ test_verifier_failure_is_distinct_from_missing_evidence ___________
+research_tests\test_review.py:40: in test_verifier_failure_is_distinct_from_missing_evidence
+    result = adaptive_answer(QUESTION, DOCS, lambda *_: "Paris is in France.",
+research\controller.py:30: in adaptive_answer
+    verification = check_response(candidate, evidence, infer, threshold=threshold)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+research\evidence.py:48: in check_response
+    score = infer(claim, passage.text)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1139: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1143: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1198: in _execute_mock_call
+    raise effect
+E   RuntimeError: unavailable
+_______ test_inventory_records_missing_tag_without_disabling_other_arms _______
+research_tests\test_review.py:49: in test_inventory_records_missing_tag_without_disabling_other_arms
+    inventory = model_inventory("http://local", ["a","b"], fetch, allow_missing=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: model_inventory() got an unexpected keyword argument 'allow_missing'
+_______________ test_retrieval_fallback_records_actual_provider _______________
+research_tests\test_review.py:56: in test_retrieval_fallback_records_actual_provider
+    monkeypatch.setattr(retriever, "_ddgs", Mock(side_effect=TimeoutError()))
+E   AttributeError: <retrieval.duckduckgo_retriever.DuckDuckGoRetriever object at 0x0000021D41243230> has no attribute '_ddgs'
+___________________ test_total_retrieval_failure_is_visible ___________________
+research_tests\test_review.py:66: in test_total_retrieval_failure_is_visible
+    monkeypatch.setattr(retriever, "_ddgs", lambda *args: [])
+E   AttributeError: <retrieval.duckduckgo_retriever.DuckDuckGoRetriever object at 0x0000021D41272C60> has no attribute '_ddgs'
+____________ test_calibration_partitions_exclude_shared_documents _____________
+research_tests\test_review.py:74: in test_calibration_partitions_exclude_shared_documents
+    from research.scifact_calibration import partition
+E   ModuleNotFoundError: No module named 'research.scifact_calibration'
+__________ test_failed_final_generator_preserves_verified_candidate ___________
+research_tests\test_review.py:84: in test_failed_final_generator_preserves_verified_candidate
+    result = adaptive_answer(QUESTION, DOCS, Mock(side_effect=["Paris is in France.", TimeoutError()]),
+research\controller.py:27: in adaptive_answer
+    candidate = generate(model, prompt)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1139: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1143: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1202: in _execute_mock_call
+    raise result
+E   TimeoutError
+_____________ test_cached_evidence_cannot_be_misreported_as_live ______________
+research_tests\test_review.py:92: in test_cached_evidence_cannot_be_misreported_as_live
+    monkeypatch.setattr(retriever, "_ddgs", lambda *args: [])
+E   AttributeError: <retrieval.duckduckgo_retriever.DuckDuckGoRetriever object at 0x0000021D412BE8D0> has no attribute '_ddgs'
+_______________ test_dashboard_background_exception_is_visible ________________
+research_tests\test_review.py:103: in test_dashboard_background_exception_is_visible
+    callbacks._run_pipeline_impl("Q")
+ui\callbacks.py:83: in _run_pipeline_impl
+    pipeline = get_pipeline()
+               ^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1139: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1143: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\unittest\mock.py:1198: in _execute_mock_call
+    raise effect
+E   RuntimeError: offline
+___________ test_latency_metrics_count_known_failed_generator_calls ___________
+research_tests\test_review.py:112: in test_latency_metrics_count_known_failed_generator_calls
+    assert result["total_observed_model_calls"] == 2
+E   assert None == 2
+_______ test_local_span_checkpoint_rejects_supported_topical_distractor _______
+research_tests\test_review.py:123: in test_local_span_checkpoint_rejects_supported_topical_distractor
+    assert result["response"] == "A standard bicycle has two wheels."
+E   AssertionError: assert 'Bicycles are vehicles.' == 'A standard b...s two wheels.'
+E     
+E     - A standard bicycle has two wheels.
+E     + Bicycles are vehicles.
+________ test_dashboard_proxy_acceptance_requires_sentence_entailment _________
+research_tests\test_review.py:137: in test_dashboard_proxy_acceptance_requires_sentence_entailment
+    result = pipeline.assess_candidate({"query": QUESTION, "response": "Paris is in Japan."}, "Paris is in France.", 2)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Pipeline' object has no attribute 'assess_candidate'
+______ test_dashboard_feedback_uses_observations_without_default_scores _______
+research_tests\test_review.py:144: in test_dashboard_feedback_uses_observations_without_default_scores
+    assert "measurements available" in build_feedback_display({"features": {}})
+E   AssertionError: assert 'measurements available' in '- The responses from different models have low semantic agreement. Focus on producing a more consistent answer.\n- Increase factual accuracy so the answer is better supported by the retrieved evidence.'
+E    +  where '- The responses from different models have low semantic agreement. Focus on producing a more consistent answer.\n- Increase factual accuracy so the answer is better supported by the retrieved evidence.' = <function build_feedback_display at 0x0000021D45CBF380>({'features': {}})
+=========================== short test summary info ===========================
+FAILED research_tests/test_review.py::test_timeout_recovers_and_counts_failed_attempt
+FAILED research_tests/test_review.py::test_all_generators_fail_with_trace - K...
+FAILED research_tests/test_review.py::test_supported_but_nonresponsive_candidate_abstains
+FAILED research_tests/test_review.py::test_verifier_failure_is_distinct_from_missing_evidence
+FAILED research_tests/test_review.py::test_inventory_records_missing_tag_without_disabling_other_arms
+FAILED research_tests/test_review.py::test_retrieval_fallback_records_actual_provider
+FAILED research_tests/test_review.py::test_total_retrieval_failure_is_visible
+FAILED research_tests/test_review.py::test_calibration_partitions_exclude_shared_documents
+FAILED research_tests/test_review.py::test_failed_final_generator_preserves_verified_candidate
+FAILED research_tests/test_review.py::test_cached_evidence_cannot_be_misreported_as_live
+FAILED research_tests/test_review.py::test_dashboard_background_exception_is_visible
+FAILED research_tests/test_review.py::test_latency_metrics_count_known_failed_generator_calls
+FAILED research_tests/test_review.py::test_local_span_checkpoint_rejects_supported_topical_distractor
+FAILED research_tests/test_review.py::test_dashboard_proxy_acceptance_requires_sentence_entailment
+FAILED research_tests/test_review.py::test_dashboard_feedback_uses_observations_without_default_scores
+15 failed in 95.88s (0:01:35)

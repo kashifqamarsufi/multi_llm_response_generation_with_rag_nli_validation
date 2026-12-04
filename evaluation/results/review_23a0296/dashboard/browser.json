@@ -1,0 +1,21 @@
+{
+  "query": "What is the capital of France? Answer in one short sentence.",
+  "elapsed_seconds": 545.7969999999996,
+  "response": "Previous candidate: The capital of France is Paris. Evidence: Paris - Wikipedia\n\nCapital city [a ] Eiffel Tower The capital of France is Paris, which is not only the largest city in the country but also the center of the \u00cele-de-France region. As",
+  "decision": "FLAG",
+  "status": "FLAGGED",
+  "attempts": 2,
+  "model_responses": [
+    {
+      "tinyllama": 4,
+      "mistral": 4,
+      "phi3": 4
+    },
+    {
+      "tinyllama": 4,
+      "mistral": 4,
+      "phi3": 4
+    }
+  ],
+  "num_predict": "32"
+}

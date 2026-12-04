@@ -69,3 +69,10 @@ A fresh offline pytest run passed 41 tests and four subtests in 24.19 seconds. T
 * Installed Gradio 6.0.2 with huggingface-hub 0.36.2 to resolve the dashboard environment conflict. Added a Playwright smoke test that submits through the actual Gradio UI and checks the rendered decision and response against pipeline history.
 
 Commands, pinned checkpoints, raw results and limitations are in the [review report](review_23a0296.md).
+
+## Completion audit, 5 December 2026
+
+* Ran the complete seven-arm comparison and the Gradio/Edge dashboard smoke using the commands in the review report. Reconciled 56 result records, all 86 inference calls, all three input hashes and 56 regenerated blind templates with `python -m research.comparison_audit`. Confirmed the HTTP 500 and its subsequent model attempt in the per-candidate trace.
+* Removed default measurements from dashboard feedback, reused rendered charts for unchanged history, and compared individual responses in the text similarity view. The actual browser submission ended with FLAG after two attempts. Stored the screenshot, history and browser observations.
+* Copied the same regression module into both archived checkouts and ran `python -m pytest -q research_tests/test_review.py --tb=short` in each, followed by that command and `python -m pytest -q` in the development checkout. Results were 15 failures in each historical checkout, 15 passes on the revision, and 56 passes plus four subtests in the complete suite.
+* The first-pass partial run is retained for provenance and excluded from the comparison totals. Remaining work includes independent human labels, larger unseen question sets, improving retrieval adequacy, and addressing SciFact support misses and dashboard prompt echo.

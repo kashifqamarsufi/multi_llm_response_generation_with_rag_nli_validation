@@ -6,6 +6,24 @@ The review concerns two different decisions. Evidence NLI asks whether a passage
 
 Timeouts, missing tags, invalid text and verifier exceptions have explicit attempt records. A failed generator consumes one attempt; later generators can still answer. An all-error run remains an error. A completed verification with insufficient support can abstain. Missing evidence still stops adaptive escalation after the first usable candidate. The fixed-budget arm retains its specified call budget. Classification and generation exceptions have separate reason codes. The dashboard records failed model groups and exposes worker errors in its history. A positive XGBoost decision also requires sentence evidence and a passing relevance check. A failed model group can reduce the number of available candidates.
 
+## Adaptive decision path
+
+```mermaid
+flowchart TD
+    Q[Question and frozen passages] --> G[Call next generator]
+    G -->|Generation error| B{Budget remains?}
+    G -->|Candidate| N[Check each sentence against ranked passages]
+    N -->|Evidence missing| A[Abstain]
+    N -->|Insufficient support or verifier error| B
+    N -->|Supported| R[Score question-answer relevance]
+    R -->|Responsive| Y[Return verified candidate]
+    R -->|Nonresponsive or verifier error| B
+    B -->|Yes| G
+    B -->|No| E[Abstain if a candidate was assessed, otherwise report error]
+```
+
+Fixed-budget verification keeps the first accepted candidate while evaluating the remaining models. The dashboard has a separate fusion and XGBoost decision path. Its positive decisions also pass sentence and relevance checks. Raw baseline answers bypass both gates.
+
 ## Diagnosing the eight-question pilot
 
 Seven of eight verified runs abstained. The first DDGS freeze failed on the first question and produced no records. The actual pilot then used an alternate frozen snapshot with one short snippet per question. None of its eight verification calls ended with a recorded runtime exception. An acquisition outage, an irrelevant snippet, and a low entailment score describe different stages.
@@ -36,6 +54,28 @@ The previously examined official development results are diagnostic only. For a 
 | Three passages, calibration-selected 0.5 | 27 | 28 | 11 | 16 |
 
 On calibration, 0.5 scored 32/64 versus 28/64 at 0.8. On holdout, the change converted four misses into correct predictions and lost one previously correct prediction. The paired difference was +4.69 percentage points (95% percentile interval −1.56 to +10.98). Against majority, the selected gate gained 16 contradiction detections while missing 32 supported claims, a net −25 points (interval −43.75 to −3.13). At 0.5, the verifier abstained on 24 supported claims and labeled eight as contradictions. These errors explain the majority gap in this experiment. Gold-document selection, sentence splitting and single-sentence premises limit the interpretation. The production entailment threshold was retained. [Partitions, raw scores and selection record](../evaluation/results/review_23a0296/scifact)
+
+## Completed CPU comparison
+
+All seven arms ran on the same eight pilot questions. The manifest records Ollama 0.40.20 and generator digests. The inference implementation was committed at d8927a0. The manifest reports a dirty checkout during the run. This reused pilot measures engineering behavior on previously examined questions.
+
+| System | Answered / 8 | Model calls | Median elapsed seconds |
+| --- | ---: | ---: | ---: |
+| TinyLlama | 8 | 8 | 6.17 |
+| Mistral | 8 | 8 | 31.91 |
+| Phi-3 | 8 | 8 | 17.79 |
+| TinyLlama with evidence | 8 | 8 | 8.04 |
+| TinyLlama with verification | 1 | 8 | 4.56 |
+| Adaptive verification | 1 | 22 | 78.77 |
+| Fixed-budget verification | 1 | 24 | 91.30 |
+
+All 86 call records reconcile with result-level counts. Of those calls, 65 hit the 48-token limit, 20 stopped normally and one Mistral call returned HTTP 500. The fixed-budget controller recorded the exception and attempted Phi-3. All three verified arms accepted the Auckland answer. In the adaptive arm 21 candidates failed evidence support and one passed both gates. The two calls saved by early termination produced no additional coverage on this pilot. The accepted proportion measures gate behavior. Factual accuracy, accept precision and paired factual-yield differences require independent review of the 56 blinded candidates. Truncation and fixed system order limit comparisons. [Raw records and reconciled counts](../evaluation/results/review_23a0296/comparison)
+
+## Browser validation and regression replay
+
+A headless Edge session submitted the France capital question through the local Gradio UI. Across two attempts the dashboard received four candidates from each of the three models per attempt, 24 candidates total. XGBoost returned acceptance probabilities of 0.116 and 0.246. The browser displayed the terminal FLAG and the same response as the saved history after 545.8 seconds. The regenerated response included prompt text and ended mid-sentence. This single flagged run exercises rendering, regeneration and fusion with lexical fallback. It provides no estimate of fusion quality or validation of a live accepted answer. [History, browser observations and screenshot](../evaluation/results/review_23a0296/dashboard)
+
+All 15 new regression cases failed against 5c9a4ff and 23a0296 and passed on the revised checkout. Some older failures identify a missing interface. Others reproduce incorrect acceptance, missing failure accounting or interruption during generation. The complete suite passed 56 tests and four subtests in 107.59 seconds with the local span checkpoint enabled. The blind annotation templates from the original pilot and this comparison remain separate. [Regression transcripts and archive index](../evaluation/results/review_23a0296)
 
 ## Reproduction
 
