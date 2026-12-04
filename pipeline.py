@@ -113,19 +113,28 @@ class Pipeline:
     # Create Pipeline State
     ###########################################################
 
-    def assess_candidate(self, features, context, attempt):
+    def assess_candidate(self, features, context, attempt, documents=None):
         if self.use_decision_engine and context.strip() and self.validator.nli.available:
             decision = self.decision_engine.decide(features, attempt)
             if decision["accepted"]:
+                from research.evidence import check_response, passages
                 from research.relevance import answer_relevance, THRESHOLD
+                action = "REGENERATE" if attempt < self.max_attempts else "FLAG"
                 try:
+                    evidence = documents if documents is not None else [{"url": "context", "content": context}]
+                    verification = check_response(features["response"], passages(evidence), self.validator.nli.validate)
+                    decision["evidence_check"] = verification
+                    if not verification["supported"]:
+                        decision.update(accepted=False, reason="insufficient_support", action=action)
+                        return decision
                     score = answer_relevance(features["query"], features["response"])
                     decision["relevance_score"] = score
+                    if not 0 <= score <= 1:
+                        raise ValueError("Invalid relevance score")
                     if score < THRESHOLD:
-                        decision.update(accepted=False, reason="nonresponsive",
-                                        action="REGENERATE" if attempt < self.max_attempts else "FLAG")
+                        decision.update(accepted=False, reason="nonresponsive", action=action)
                 except Exception as exc:
-                    decision.update(accepted=False, action="FLAG", reason="relevance_verifier_error",
+                    decision.update(accepted=False, action="FLAG", reason="verifier_error",
                                     error_type=type(exc).__name__)
             return decision
         if not self.use_decision_engine:
@@ -498,7 +507,7 @@ class Pipeline:
         # 7. Decision Engine
         # =====================================================
 
-        decision = self.assess_candidate(features, retrieved_context, state.retry_count + 1)
+        decision = self.assess_candidate(features, retrieved_context, state.retry_count + 1, state.retrieved_documents)
 
         state.decision = decision["action"]
 
