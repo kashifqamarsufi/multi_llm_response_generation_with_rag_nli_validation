@@ -1,9 +1,11 @@
 import unittest
+from unittest.mock import patch
 from research.controller import adaptive_answer
 
 
 class ControllerTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("research.controller.answer_relevance", return_value=1.0))
         self.docs = [{"url": "source", "content": "Paris is in France."}]
         self.models = ["first", "second", "third"]
         self.calls = []

@@ -1,10 +1,14 @@
 import unittest
+from unittest.mock import patch
 from research.benchmark import collect
 from research.runner import (annotation_rows, evidence_map, make_systems,
                              score_rows, validate_manifest)
 
 
 class RunnerTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("research.controller.answer_relevance", return_value=1.0))
+
     def test_disjoint_manifest(self):
         q = [{"question": "New Q", "question_id": "1"}]
         validate_manifest(q, {"New Q": []}, [{"question": "Other"}])

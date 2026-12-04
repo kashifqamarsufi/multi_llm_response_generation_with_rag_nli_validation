@@ -39,11 +39,12 @@ def collect(questions, systems):
                     output = {"response": output, "status": "answered"}
                 response = output["response"]
                 status = output["status"]
-                if not isinstance(response, str) or not response.strip() or status not in {"answered", "abstained"}:
+                valid_error = status == "error" and response == "" and isinstance(output.get("error"), str)
+                if not valid_error and (not isinstance(response, str) or not response.strip() or status not in {"answered", "abstained"}):
                     raise ValueError("System returned an invalid candidate")
                 details = output.get("details", {})
                 json.dumps(details, allow_nan=False)
-                error = None
+                error = output.get("error")
             except Exception as exc:
                 response, status, details, error = "", "error", {}, str(exc)
             yield {"question_id": item["question_id"], "question": item["question"],

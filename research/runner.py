@@ -5,6 +5,7 @@ import hashlib
 import json
 import random
 import os
+import time
 from pathlib import Path
 
 from research.benchmark import collect, held_out, join_labels, write_jsonl, key
@@ -154,39 +155,65 @@ def main():
             p.add_argument(f"--{name}", required=True)
         if command in {"run", "score"}:
             p.add_argument("--pilot", action="store_true", help="Compare TinyLlama direct, RAG and verified RAG")
+        if command == "freeze":
+            p.add_argument("--fallback-evidence", help="Existing frozen evidence for exact question matches after live providers fail")
         if command == "prepare":
             p.add_argument("--count", type=int, default=100)
         if command == "run":
             p.add_argument("--manifest", required=True)
+            p.add_argument("--cpu", action="store_true")
+            p.add_argument("--num-predict", type=int, default=256)
+            p.add_argument("--calls", help="Optional fresh JSONL path for individual call timings")
     args = parser.parse_args()
     if args.command == "prepare":
         sample = held_out(read_csv(args.source), [r["question"] for r in read_csv(args.development)], args.count)
         write_jsonl(args.output, sample)
     elif args.command == "freeze":
-        from retrieval.duckduckgo_retriever import DuckDuckGoRetriever, RETRIEVAL_AVAILABLE
-        if not RETRIEVAL_AVAILABLE:
-            raise RuntimeError("Retrieval dependencies unavailable")
+        from retrieval.duckduckgo_retriever import DuckDuckGoRetriever
+        cached = evidence_map(read_jsonl(args.fallback_evidence)) if args.fallback_evidence else {}
         retriever = DuckDuckGoRetriever()
-        write_jsonl(args.output, ({"question": r["question"], "documents": retriever.search(r["question"])}
+        write_jsonl(args.output, (retriever.snapshot(r["question"], cached=cached)
                                   for r in read_jsonl(args.questions)))
     elif args.command == "run":
         questions = read_jsonl(args.questions)
         documents = evidence_map(read_jsonl(args.evidence))
         validate_manifest(questions, documents, read_csv(args.development))
         from validation.nli_validation import NLIValidator
-        if Path(args.output).exists() or Path(args.manifest).exists():
+        if any(Path(p).exists() for p in (args.output, args.manifest, args.calls) if p):
             raise FileExistsError("Use new output and manifest paths")
         base_url = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
         models = MODELS[:1] if args.pilot else MODELS
-        inventory = model_inventory(base_url, models)
+        inventory = model_inventory(base_url, models, allow_missing=True)
         nli = NLIValidator()
         if not nli.available:
             raise RuntimeError("NLI dependencies unavailable")
+        if args.num_predict < 1:
+            raise ValueError("Generation budget must be positive")
+        calls = Path(args.calls) if args.calls else None
+        if calls:
+            calls.touch(exist_ok=False)
         def generate(model, prompt):
-            return request_chat(base_url, inventory["models"][model]["tag"], prompt)
+            record = {"model": model, "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()}
+            start = time.perf_counter()
+            try:
+                if model in inventory["missing"]:
+                    raise RuntimeError(f"Model unavailable: {model}")
+                return request_chat(base_url, inventory["models"][model]["tag"], prompt,
+                                    cpu_only=args.cpu, num_predict=args.num_predict, telemetry=record)
+            except Exception as exc:
+                record.update(error_type=type(exc).__name__, error=str(exc))
+                raise
+            finally:
+                if calls:
+                    record["wall_seconds"] = time.perf_counter() - start
+                    with calls.open("a", encoding="utf-8") as handle:
+                        handle.write(json.dumps(record, allow_nan=False) + "\n")
         systems = make_systems(generate, nli.validate, documents, models)
         manifest = run_manifest({"questions": args.questions, "evidence": args.evidence,
                                  "development": args.development}, inventory, nli.model_name, systems)
+        from research.relevance import MODEL, REVISION, THRESHOLD
+        manifest.update(num_predict=args.num_predict, cpu_only_requested=args.cpu)
+        manifest["relevance"] = {"model": MODEL, "revision": REVISION, "threshold": THRESHOLD}
         with Path(args.manifest).open("x", encoding="utf-8") as handle:
             json.dump(manifest, handle, indent=2, allow_nan=False)
         write_jsonl(args.output, collect(questions, systems))

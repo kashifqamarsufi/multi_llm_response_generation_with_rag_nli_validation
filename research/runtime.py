@@ -17,24 +17,30 @@ def fetch_json(url):
         return json.load(response)
 
 
-def model_inventory(base_url, models, fetch=fetch_json):
+def model_inventory(base_url, models, fetch=fetch_json, *, allow_missing=False):
     base = base_url.rstrip('/')
     version = fetch(base + '/api/version')['version']
     entries = fetch(base + '/api/tags')['models']
     available = {entry['name']: entry for entry in entries}
     selected = {}
+    missing = []
     for model in models:
         tag = model if ':' in model else model + ':latest'
         entry = available.get(tag)
+        if entry is None and allow_missing:
+            missing.append(model)
+            continue
         if entry is None or not entry.get('digest'):
             raise RuntimeError(f'Model missing or has no digest: {tag}')
         selected[model] = {'tag': tag, 'digest': entry['digest']}
-    return {'ollama_version': version, 'models': selected}
+    return {'ollama_version': version, 'models': selected, 'missing': missing}
 
 
-def request_chat(base_url, model, prompt, open_url=urlopen, *, cpu_only=False, telemetry=None):
+def request_chat(base_url, model, prompt, open_url=urlopen, *, cpu_only=False, telemetry=None, num_predict=256):
+    if num_predict < 1:
+        raise ValueError('num_predict must be positive')
     payload = {'model': model, 'messages': [{'role': 'user', 'content': prompt}],
-               'stream': False, 'options': {'temperature': 0.0, 'seed': 42, 'num_predict': 256}}
+               'stream': False, 'options': {'temperature': 0.0, 'seed': 42, 'num_predict': num_predict}}
     if cpu_only:
         payload['options']['num_gpu'] = 0
     request = Request(base_url.rstrip('/') + '/api/chat',
