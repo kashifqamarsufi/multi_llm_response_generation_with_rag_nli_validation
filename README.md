@@ -74,5 +74,7 @@ The existing comparison outputs are historical development artifacts, not eviden
 The project evaluates the proposed framework against the individual LLMs using multiple factual verification metrics, including semantic similarity, self-consistency, NLI-based validation, entity validation, and overall decision accuracy.
 Historical outputs are available in the `evaluation/results` directory. The local validation report records component experiments and the open-ended pilot. Independent review of the pilot outputs is pending.
 
+The [independent review follow-up](docs/review_23a0296.md) records the failure diagnoses, comparative runs and regression replays.
+
 License
 This project is intended for research and academic purposes.

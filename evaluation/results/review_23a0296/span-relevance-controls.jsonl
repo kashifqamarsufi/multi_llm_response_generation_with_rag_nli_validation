@@ -1,0 +1,7 @@
+{"question": "Which country is Paris in?", "answer": "Paris is in France.", "fixture_expected_relevant": true, "score": 0.9999992847442627, "predicted_relevant": true}
+{"question": "Which country is Paris in?", "answer": "Paris has museums.", "fixture_expected_relevant": false, "score": 0.015064306557178497, "predicted_relevant": false}
+{"question": "Which country is Paris in?", "answer": "Which country is Paris in?", "fixture_expected_relevant": false, "score": 0.0, "predicted_relevant": false}
+{"question": "How many moons orbit Mars?", "answer": "Mars has two moons.", "fixture_expected_relevant": true, "score": 0.9979453682899475, "predicted_relevant": true}
+{"question": "How many moons orbit Mars?", "answer": "Mars is a planet.", "fixture_expected_relevant": false, "score": 3.421896508370992e-07, "predicted_relevant": false}
+{"question": "Who wrote Hamlet?", "answer": "William Shakespeare.", "fixture_expected_relevant": true, "score": 0.8086250424385071, "predicted_relevant": true}
+{"question": "Who wrote Hamlet?", "answer": "An oak is a type of tree.", "fixture_expected_relevant": false, "score": 2.9438501636391834e-10, "predicted_relevant": false}

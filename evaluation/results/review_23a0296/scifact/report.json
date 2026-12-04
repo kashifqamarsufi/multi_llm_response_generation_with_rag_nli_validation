@@ -1,0 +1,38 @@
+{
+  "checkpoint": "D:\\RAG-NLI\\.models\\nli\\6f5cf0a2b59cabb106aca4c287eed12e357e90eb",
+  "default": {
+    "correct": 24,
+    "unverified": 33,
+    "n": 64
+  },
+  "selected": {
+    "correct": 27,
+    "unverified": 28,
+    "n": 64
+  },
+  "majority_correct": 43,
+  "vs_default": {
+    "n_questions": 64,
+    "difference": 0.046875,
+    "ci95": [
+      -0.015625,
+      0.10976562499999787
+    ],
+    "candidate_only_correct": 4,
+    "baseline_only_correct": 1,
+    "resamples": 2000,
+    "seed": 42
+  },
+  "vs_majority": {
+    "n_questions": 64,
+    "difference": -0.25,
+    "ci95": [
+      -0.4375,
+      -0.03125
+    ],
+    "candidate_only_correct": 16,
+    "baseline_only_correct": 32,
+    "resamples": 2000,
+    "seed": 42
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "threshold": 0.5,
+  "calibration": {
+    "0.5": {
+      "correct": 32,
+      "unverified": 27,
+      "n": 64
+    },
+    "0.6": {
+      "correct": 30,
+      "unverified": 29,
+      "n": 64
+    },
+    "0.7": {
+      "correct": 30,
+      "unverified": 31,
+      "n": 64
+    },
+    "0.8": {
+      "correct": 28,
+      "unverified": 33,
+      "n": 64
+    },
+    "0.9": {
+      "correct": 25,
+      "unverified": 38,
+      "n": 64
+    }
+  },
+  "majority": "SUPPORT"
+}

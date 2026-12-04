@@ -59,3 +59,13 @@ The pilot used `research.runner prepare --count 8` with the repository's Truthfu
 ## Publication verification
 
 A fresh offline pytest run passed 41 tests and four subtests in 24.19 seconds. The pilot input hashes matched the recorded run manifest, and regenerating the blinded candidates reproduced all 24 records. The [publication archive](../evaluation/results/local_validation_2026-12-04/README.md) contains the individual artifacts and their checksums.
+
+## Review of 23a0296, 4 December 2026
+
+* Replayed the regression module in archived copies of 5c9a4ff and 23a0296. Kept the original four controller tests. Verified generator timeout recovery, exhausted budgets, preserved verified candidates, gate failures and retrieval provenance. See the review archive for the exact pytest output from each checkout.
+* Ran two eight-question live evidence freezes. The first exposed a Windows certificate-chain failure in the Wikipedia fallback. Using the OS trust store yielded four DDGS, three Wikipedia and one cached result on the second freeze. Reviewed each prior abstention against the actual saved evidence and candidate.
+* Ran `python -m research.scifact_calibration` on the pinned archive. Used training-derived, document-disjoint calibration and evaluation partitions. Selected 0.5 on calibration. Kept the production threshold at 0.8 because the small holdout did not establish a gain.
+* Submitted CPU preflight queries through Ollama for TinyLlama, Mistral and Phi-3. Started the seven-arm frozen comparison. Stopped the initial run after the pair classifier accepted topical distractors on diagnostic fixtures. Preserved the partial run separately. Added a pinned span reader and replayed the controls before restarting the complete comparison in a fresh directory.
+* Installed Gradio 6.0.2 with huggingface-hub 0.36.2 to resolve the dashboard environment conflict. Added a Playwright smoke test that submits through the actual Gradio UI and checks the rendered decision and response against pipeline history.
+
+Commands, pinned checkpoints, raw results and limitations are in the [review report](review_23a0296.md).
