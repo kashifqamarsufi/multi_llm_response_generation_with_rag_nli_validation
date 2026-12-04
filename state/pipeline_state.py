@@ -135,7 +135,7 @@ class PipelineState:
 
     decision: str = ""
 
-    decision_probability: float = 0.0
+    decision_probability: float | None = None
 
     decision_time: float = 0.0
 

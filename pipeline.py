@@ -113,6 +113,18 @@ class Pipeline:
     # Create Pipeline State
     ###########################################################
 
+    def assess_candidate(self, features, context, attempt):
+        if self.use_decision_engine and context.strip() and self.validator.nli.available:
+            return self.decision_engine.decide(features, attempt)
+        if not self.use_decision_engine:
+            action, reason = "UNASSESSED", "Decision engine disabled"
+        else:
+            action = "FLAG"
+            reason = "No retrieved evidence" if not context.strip() else "NLI unavailable"
+        return {"action": action, "reason": reason, "attempt": attempt,
+                "accepted": False, "prediction": None, "accept_probability": None,
+                "reject_probability": None}
+
     def create_state(
 
         self,
@@ -408,7 +420,7 @@ class Pipeline:
         # 4. Retrieval
         # =====================================================
 
-        state.log("Retrieving Evidence...")
+        state.log("Reusing retrieved evidence")
 
         # Reuse the evidence snapshot from run() for every attempt.
 
@@ -474,31 +486,7 @@ class Pipeline:
         # 7. Decision Engine
         # =====================================================
 
-        if self.use_decision_engine:
-
-            decision = self.decision_engine.decide(
-
-                features,
-
-                state.retry_count + 1
-
-            )
-
-        else:
-
-            decision = {
-
-                "action": "ACCEPT",
-
-                "accepted": True,
-
-                "prediction": 1,
-
-                "accept_probability": 1.0,
-
-                "reject_probability": 0.0
-
-            }
+        decision = self.assess_candidate(features, retrieved_context, state.retry_count + 1)
 
         state.decision = decision["action"]
 
@@ -666,7 +654,7 @@ class Pipeline:
 
                 return {
 
-                    "status": "ACCEPTED",
+                    "status": "ACCEPTED" if self.use_decision_engine else "UNASSESSED",
 
                     "query": state.query,
 
@@ -740,6 +728,11 @@ class Pipeline:
             # REGENERATE
             ###################################################
 
+            state.feedback = (
+                f"Previous candidate: {state.synthesized_response}\n"
+                f"Evidence: {retrieved_context[:4000]}\n"
+                "Revise the answer using only supportable statements."
+            )
             state.retry_count += 1
 
             state.log(

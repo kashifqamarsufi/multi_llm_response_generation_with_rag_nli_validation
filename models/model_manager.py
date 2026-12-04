@@ -127,7 +127,7 @@ class ModelManager:
 
                 model=model,
 
-                prompt=state.query,
+                prompt=f"{state.query}\n{state.feedback}" if state.feedback else state.query,
 
                 num_responses=num_responses,
 
