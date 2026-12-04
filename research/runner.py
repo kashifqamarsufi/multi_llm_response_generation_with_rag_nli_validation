@@ -211,9 +211,9 @@ def main():
         systems = make_systems(generate, nli.validate, documents, models)
         manifest = run_manifest({"questions": args.questions, "evidence": args.evidence,
                                  "development": args.development}, inventory, nli.model_name, systems)
-        from research.relevance import MODEL, REVISION, THRESHOLD
+        from research.relevance import MODEL, REVISION, SPAN_MODEL, SPAN_REVISION, THRESHOLD
         manifest.update(num_predict=args.num_predict, cpu_only_requested=args.cpu)
-        manifest["relevance"] = {"model": MODEL, "revision": REVISION, "threshold": THRESHOLD}
+        manifest["relevance"] = {"model": MODEL, "revision": REVISION, "span_model": SPAN_MODEL, "span_revision": SPAN_REVISION, "threshold": THRESHOLD}
         with Path(args.manifest).open("x", encoding="utf-8") as handle:
             json.dump(manifest, handle, indent=2, allow_nan=False)
         write_jsonl(args.output, collect(questions, systems))
