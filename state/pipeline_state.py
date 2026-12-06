@@ -27,6 +27,8 @@ class PipelineState:
         default_factory=dict
     )
 
+    rejected_samples: Dict[str, List[Dict[str, str]]] = field(default_factory=dict)
+
     generation_time: float = 0.0
 
     # =====================================================

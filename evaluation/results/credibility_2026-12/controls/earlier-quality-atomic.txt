@@ -1,0 +1,39 @@
+FFFF                                                                     [100%]
+================================== FAILURES ===================================
+___________ test_token_limit_abstains_before_nli_and_preserves_text ___________
+research_tests\test_generation_quality.py:24: in test_token_limit_abstains_before_nli_and_preserves_text
+    assert row["status"] == "abstained", name
+E   AssertionError: a
+E   assert 'answered' == 'abstained'
+E     
+E     - abstained
+E     + answered
+_ test_length_limit_allows_escalation_and_does_not_replace_complete_candidate _
+research_tests\test_generation_quality.py:35: in test_length_limit_allows_escalation_and_does_not_replace_complete_candidate
+    assert [a["reason"] for a in row["details"]["attempts"]] == ["length_limit","accepted","length_limit"]
+E   AssertionError: assert ['accepted', ...', 'accepted'] == ['length_limi...length_limit']
+E     
+E     At index 0 diff: 'accepted' != 'length_limit'
+E     Use -v to get more diff
+__ test_dashboard_retains_good_siblings_and_rejects_recorded_retry_template ___
+research_tests\test_generation_quality.py:48: in test_dashboard_retains_good_siblings_and_rejects_recorded_retry_template
+    assert state.raw_responses == {"tinyllama":["Paris.","Paris."]}
+E   AssertionError: assert {'tinyllama':....', 'Paris.']} == {'tinyllama':....', 'Paris.']}
+E     
+E     Differing items:
+E     {'tinyllama': ['Previous candidate: Paris.\nEvidence: notes.', 'Paris is', 'Paris.', 'Paris.']} != {'tinyllama': ['Paris.', 'Paris.']}
+E     Use -v to get more diff
+__________________ test_named_independent_clauses_and_scope ___________________
+research_tests\test_atomic.py:5: in test_named_independent_clauses_and_scope
+    assert sentences("Paris is in France; Canberra is in Australia.") == ["Paris is in France","Canberra is in Australia."]
+E   AssertionError: assert ['Paris is in...n Australia.'] == ['Paris is in...n Australia.']
+E     
+E     At index 0 diff: 'Paris is in France; Canberra is in Australia.' != 'Paris is in France'
+E     Right contains one more item: 'Canberra is in Australia.'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED research_tests/test_generation_quality.py::test_token_limit_abstains_before_nli_and_preserves_text
+FAILED research_tests/test_generation_quality.py::test_length_limit_allows_escalation_and_does_not_replace_complete_candidate
+FAILED research_tests/test_generation_quality.py::test_dashboard_retains_good_siblings_and_rejects_recorded_retry_template
+FAILED research_tests/test_atomic.py::test_named_independent_clauses_and_scope
+4 failed in 0.57s

@@ -1,6 +1,8 @@
 """Evidence-gated inference with an explicit model-call budget."""
 import math
 
+from models.generation import candidate_issue
+
 from research.relevance import answer_relevance, THRESHOLD
 from research.evidence import PassageIndex, check_response, passages
 
@@ -29,6 +31,7 @@ def adaptive_answer(question, documents, generate, infer, models, threshold=0.8,
     attempts = []
     accepted = None
     last_verified = None
+    last_ineligible = None
     for model in models:
         attempt = {"model": model}
         attempts.append(attempt)
@@ -40,6 +43,14 @@ def adaptive_answer(question, documents, generate, infer, models, threshold=0.8,
             attempt.update(reason="generator_error", error_type=type(exc).__name__, error=str(exc))
             continue
         attempt["response"] = candidate
+        issue = candidate_issue(candidate, prompt)
+        if issue:
+            attempt["reason"] = issue
+            last_ineligible = attempt
+            if early_stop and not evidence.entries:
+                break
+            prompt = evidence_prompt(question, documents) + "\nGive one complete, direct answer."
+            continue
         try:
             verification = check_response(candidate, evidence, infer, threshold=threshold)
             attempt["verification"] = verification
@@ -65,7 +76,7 @@ def adaptive_answer(question, documents, generate, infer, models, threshold=0.8,
         if attempt["reason"] == "nonresponsive":
             prompt += "\nThe candidate did not answer the question. Address the requested information directly."
     details = {"model_calls": len(attempts), "attempts": attempts}
-    selected = accepted or last_verified
+    selected = accepted or last_verified or last_ineligible
     if selected is None:
         return {"response": "", "status": "error", "error": "No candidate could be verified", "details": details}
     return {"response": selected["response"], "status": "answered" if accepted else "abstained", "details": details}

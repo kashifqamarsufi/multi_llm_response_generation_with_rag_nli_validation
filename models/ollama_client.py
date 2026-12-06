@@ -9,6 +9,8 @@ import json
 import os
 import urllib.request
 
+from models.generation import generation_text
+
 try:
     from ollama import AsyncClient
     OLLAMA_AVAILABLE = True
@@ -70,13 +72,7 @@ class OllamaClient:
             data = json.loads(body)
             if data.get("error") or data.get("done") is False:
                 raise RuntimeError("Incomplete Ollama generation")
-            return self._require_text(data.get("response"))
-
-    @staticmethod
-    def _require_text(text):
-        if not isinstance(text, str) or not text.strip():
-            raise RuntimeError("Empty Ollama response")
-        return text
+            return generation_text(data.get("response"), data.get("done_reason"))
 
     async def generate(
         self,
@@ -95,7 +91,7 @@ class OllamaClient:
                     ),
                     timeout=timeout,
                 )
-                return self._require_text(response["message"]["content"])
+                return generation_text(response["message"]["content"], response.get("done_reason"))
             except Exception as e:
                 raise RuntimeError(f"Ollama inference failed for {model}: {e}") from e
 

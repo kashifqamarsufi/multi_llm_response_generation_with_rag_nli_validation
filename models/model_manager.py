@@ -14,6 +14,7 @@ import asyncio
 import time
 
 from models.ollama_client import OllamaClient
+from models.generation import NoEligibleSamples, candidate_issue
 
 
 class ModelManager:
@@ -122,11 +123,27 @@ class ModelManager:
 
         start = time.time()
 
+        state.rejected_samples = {}
+
         async def generate_model(model):
             try:
-                return await self.generate_one_model(
+                samples = await self.generate_one_model(
                     model=model, prompt=f"{state.query}\n{state.feedback}" if state.feedback else state.query,
                     num_responses=num_responses, temperature=temperature)
+                usable, rejected = [], []
+                for text in samples:
+                    reason = candidate_issue(text, state.feedback or "")
+                    if reason:
+                        rejected.append({"reason": reason, "response": str(text)})
+                    else:
+                        usable.append(text)
+                if rejected:
+                    state.rejected_samples[model] = rejected
+                    state.log(f"Excluded {len(rejected)} incomplete or echoed {model} samples.")
+                    if len(usable) < 2:
+                        state.log(f"Insufficient {model} samples for self-consistency.")
+                        return []
+                return usable
             except Exception as exc:
                 state.log(f"Generator {model} failed: {type(exc).__name__}: {exc}")
                 return []
@@ -136,6 +153,8 @@ class ModelManager:
         else:
             results = await asyncio.gather(*(generate_model(model) for model in self.models))
         state.raw_responses = {m: rows for m, rows in zip(self.models, results) if rows}
+        if not state.raw_responses and state.rejected_samples:
+            raise NoEligibleSamples("No model returned enough eligible samples for self-consistency.")
         if not state.raw_responses:
             raise RuntimeError("All dashboard generators failed: " + " | ".join(state.logs[-len(self.models):]))
 

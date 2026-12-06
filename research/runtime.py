@@ -6,6 +6,8 @@ import subprocess
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+from models.generation import generation_text
+
 
 def file_digest(path):
     with Path(path).open('rb') as handle:
@@ -57,7 +59,7 @@ def request_chat(base_url, model, prompt, open_url=urlopen, *, cpu_only=False, t
         for field in ('total_duration', 'load_duration', 'prompt_eval_count', 'prompt_eval_duration',
                       'eval_count', 'eval_duration', 'done_reason'):
             telemetry[field] = result.get(field)
-    return text
+    return generation_text(text, result.get("done_reason"))
 
 
 def run_manifest(inputs, inventory, nli_name, systems):

@@ -8,6 +8,7 @@ import os
 import time
 from pathlib import Path
 
+from models.generation import candidate_issue
 from research.benchmark import collect, held_out, join_labels, write_jsonl, key
 from research.controller import adaptive_answer, evidence_prompt
 from research.metrics import summarize
@@ -30,16 +31,14 @@ def read_csv(path):
 def make_systems(generate, infer, documents, models=MODELS):
     if len(models) not in (1, 3) or len(set(models)) != len(models):
         raise ValueError("Use one pilot model or three distinct comparison models")
-    def baseline(model):
-        return lambda q: {"response": generate(model, q), "status": "answered",
-                          "details": {"model_calls": 1}}
+    def direct(model, prompt):
+        text = generate(model, prompt)
+        issue = candidate_issue(text)
+        return {"response": text, "status": "abstained" if issue else "answered",
+                "details": {"model_calls": 1, **({"reason": issue} if issue else {})}}
 
-    def rag(q):
-        return {"response": generate(models[0], evidence_prompt(q, documents[q])),
-                "status": "answered", "details": {"model_calls": 1}}
-
-    systems = {model: baseline(model) for model in models}
-    systems["single_rag"] = rag
+    systems = {model: (lambda q, m=model: direct(m, q)) for model in models}
+    systems["single_rag"] = lambda q: direct(models[0], evidence_prompt(q, documents[q]))
     systems["single_verified"] = lambda q: adaptive_answer(q, documents[q], generate, infer, models[:1])
     if len(models) == 1:
         return systems

@@ -15,6 +15,7 @@ import tokenize
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from models.generation import LengthLimitedText, generation_text
 from research.benchmark import key, write_jsonl
 from research.evidence import tokens
 from research.runner import annotation_rows, read_csv, read_jsonl
@@ -107,7 +108,7 @@ class SeededSamples:
                 record["ollama"] = raw
                 if not raw.get("done") or not raw["message"]["content"].strip():
                     raise ValueError("Incomplete generation")
-                responses.append(raw["message"]["content"])
+                responses.append(generation_text(raw["message"]["content"], raw.get("done_reason")))
             except Exception as exc:
                 record["error"] = str(exc)
                 raise
@@ -145,7 +146,7 @@ def run(out):
             sample = SeededSamples(base,out/(ident+".rag.jsonl"),samples=1)
             try:
                 answer, = asyncio.run(sample("tinyllama",evidence_prompt(prompt,docs[ident])))
-                rag = {"response":answer}
+                rag = {"response":answer, "length_limited": isinstance(answer, LengthLimitedText)}
             except Exception as exc:
                 rag = {"response":"","error":str(exc)}
             yield {"id":ident,"result":result,"single_rag":rag}
@@ -178,7 +179,7 @@ def score(out):
             answers[model] = first_call.get("ollama",{}).get("message",{}).get("content","")
         observed = [normalized(answers[m]) for m in MODELS]
         answers["majority_first"] = next((v for v in observed if v and observed.count(v)>=2),"")
-        answers["single_rag"] = row["single_rag"]["response"]
+        answers["single_rag"] = "" if row["single_rag"].get("length_limited") else row["single_rag"]["response"]
         if result["history"]:
             answers["fusion"] = result["history"][0]["fusion"]
             if result["status"]=="ACCEPTED":
@@ -189,7 +190,13 @@ def score(out):
                 answers[dst] = candidate
         valid = {normalized(x) for x in items[ident]["options"]}
         for system,answer in answers.items():
-            candidate = result.get("response", "") if system == "full" else answer
+            candidate = answer
+            if system == "full":
+                candidate = result.get("response", "")
+            elif system in {"single_rag", "single_rag_verified"}:
+                candidate = row["single_rag"]["response"]
+            elif system == "evidence_and_relevance":
+                candidate = answers["fusion"]
             if candidate:
                 candidates.append({"question_id":ident, "question":items[ident]["question"], "system":system,
                                    "response":candidate, "status":"answered" if answer else "abstained"})

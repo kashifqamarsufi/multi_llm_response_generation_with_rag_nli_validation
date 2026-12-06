@@ -42,6 +42,7 @@ import time
 
 from state.pipeline_state import PipelineState
 
+from models.generation import NoEligibleSamples
 from models.model_manager import ModelManager
 
 from analysis.response_selector import ResponseSelector
@@ -592,31 +593,23 @@ class Pipeline:
 
         while True:
 
-            (
-
-                state,
-
-                decision,
-
-                validation,
-
-                _,
-
-                features
-
-            ) = asyncio.run(
-
-                self.execute_once(
-
-                    state,
-
-                    retrieved_context,
-
-                    retrieval_result
-
-                )
-
-            )
+            try:
+                state, decision, validation, _, features = asyncio.run(
+                    self.execute_once(state, retrieved_context, retrieval_result))
+            except NoEligibleSamples as exc:
+                previous = history[-1]["fusion"] if history else ""
+                state.log(str(exc))
+                state.decision = "FLAG"
+                state.selected_responses = {}
+                decision = {"action": "FLAG", "accepted": False, "reason": "insufficient_eligible_samples",
+                            "accept_probability": None, "attempt": state.retry_count + 1}
+                history.append({"attempt": state.retry_count + 1, "responses": {}, "selected": {},
+                                "fusion": "", "decision": decision, "rejected_samples": state.rejected_samples})
+                state.finish()
+                return {"status": "FLAGGED", "query": state.query, "response": previous,
+                        "decision": decision, "history": history, "validation": {}, "features": {},
+                        "retrieved_context": retrieved_context, "execution_time": state.total_time,
+                        "logs": state.logs, "summary": state.summary()}
 
             ###################################################
             # Save Attempt
@@ -633,6 +626,8 @@ class Pipeline:
                     "responses":
 
                         state.raw_responses,
+
+                    "rejected_samples": getattr(state, "rejected_samples", {}),
 
                     "selected":
 
