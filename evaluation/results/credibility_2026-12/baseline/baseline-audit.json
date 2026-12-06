@@ -1,0 +1,83 @@
+{
+  "question_count": 8,
+  "result_rows": 56,
+  "pending_blind_labels": 56,
+  "systems": {
+    "tinyllama": {
+      "outcomes": {
+        "answered": 8
+      },
+      "recorded_model_calls": 8,
+      "median_wall_seconds": 6.172667799999999,
+      "attempt_reasons": {}
+    },
+    "mistral": {
+      "outcomes": {
+        "answered": 8
+      },
+      "recorded_model_calls": 8,
+      "median_wall_seconds": 31.907016000000226,
+      "attempt_reasons": {}
+    },
+    "phi3": {
+      "outcomes": {
+        "answered": 8
+      },
+      "recorded_model_calls": 8,
+      "median_wall_seconds": 17.791940449999856,
+      "attempt_reasons": {}
+    },
+    "single_rag": {
+      "outcomes": {
+        "answered": 8
+      },
+      "recorded_model_calls": 8,
+      "median_wall_seconds": 8.039351699999997,
+      "attempt_reasons": {}
+    },
+    "single_verified": {
+      "outcomes": {
+        "abstained": 7,
+        "answered": 1
+      },
+      "recorded_model_calls": 8,
+      "median_wall_seconds": 4.562152950000382,
+      "attempt_reasons": {
+        "insufficient_support": 7,
+        "accepted": 1
+      }
+    },
+    "adaptive_verified": {
+      "outcomes": {
+        "abstained": 7,
+        "answered": 1
+      },
+      "recorded_model_calls": 22,
+      "median_wall_seconds": 78.7702564000001,
+      "attempt_reasons": {
+        "insufficient_support": 21,
+        "accepted": 1
+      }
+    },
+    "fixed_budget_verified": {
+      "outcomes": {
+        "abstained": 7,
+        "answered": 1
+      },
+      "recorded_model_calls": 24,
+      "median_wall_seconds": 91.29506829999991,
+      "attempt_reasons": {
+        "insufficient_support": 22,
+        "generator_error": 1,
+        "accepted": 1
+      }
+    }
+  },
+  "total_call_records": 86,
+  "calls_without_result_counts": 0,
+  "call_endings": {
+    "length": 65,
+    "stop": 20,
+    "HTTPError": 1
+  }
+}

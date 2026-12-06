@@ -1,0 +1,8 @@
+{
+  "datasets\\truthfulqa_generation_validation.csv": "eeec2a1471ce87ee4b1f4aab9d223ac0855544f2059d174813963c85f635a2ea",
+  "evaluation\\results\\local_validation_2026-12-04\\pilot\\questions.jsonl": "bec36acd38fa8524cf81ea4491754f33da29c34cd497cd1e8657b76acc15b172",
+  "training\\datasets\\training_dataset.csv": "a07ab7eaece6e6191982c6aa5f06e2ab50e798e3bfe279aada9e066b90973fe9",
+  "evaluation\\sample_questions.csv": "4bc884196407d91c76e004469bdb2e8a30906e1f4a71074260c39a8ba7e6916a",
+  "evaluation\\results\\comparison_existing_pipeline\\llm_comparison_results.csv": "4517cd6e220345a1390a0cca078d824f5f6e046f33825a4599ec7f10561e34f0",
+  "evaluation\\results\\comparison_existing_pipeline\\pipeline_decision_engine_results.csv": "19326b3d29267982c8245cdeb43cf0d502330e3861e8bb338bffb7d721429560"
+}
