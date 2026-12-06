@@ -1,0 +1,22 @@
+{
+  "recorded_calls": 86,
+  "length_limited": 65,
+  "verified_attempts": {
+    "insufficient_support/length": 39,
+    "insufficient_support/stop": 11,
+    "generator_error/HTTPError": 1,
+    "accepted/stop": 3
+  },
+  "dashboard": [
+    {
+      "attempt": 1,
+      "candidates": 12,
+      "echoed_template": 0
+    },
+    {
+      "attempt": 2,
+      "candidates": 12,
+      "echoed_template": 1
+    }
+  ]
+}

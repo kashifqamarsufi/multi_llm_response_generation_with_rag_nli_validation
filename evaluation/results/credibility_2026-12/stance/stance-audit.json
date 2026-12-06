@@ -1,0 +1,14 @@
+{
+  "all_split_ids_and_document_stances_checked": 81,
+  "heldout_prediction_rows": 25,
+  "methods_checked": 9,
+  "sentence_gate_errors_by_complete_rationale_at_3": {
+    "CONTRADICT/rationale_hit/correct": 1,
+    "CONTRADICT/rationale_hit/miss": 1,
+    "CONTRADICT/rationale_miss/correct": 1,
+    "SUPPORT/rationale_hit/correct": 7,
+    "SUPPORT/rationale_hit/miss": 7,
+    "SUPPORT/rationale_miss/correct": 2,
+    "SUPPORT/rationale_miss/miss": 6
+  }
+}

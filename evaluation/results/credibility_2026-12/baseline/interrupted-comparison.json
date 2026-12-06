@@ -1,0 +1,12 @@
+{
+  "baseline_revision": "574f15c230505fba059fd9a885b3667d4a62af5d",
+  "complete": false,
+  "expected_rows": 56,
+  "complete_result_rows": 27,
+  "complete_call_prefix": 42,
+  "nul_bytes_in_source_call_log": 1340,
+  "source_call_log_sha256": "4c23c5bede669fdaa28a1d9c820e00135a3de84edb4a0ec6bbb05bbd909b8598",
+  "same_response_text": 27,
+  "same_status": 27,
+  "comparison": "Only rows before the shutdown, in original execution order. Incomplete timing and coverage experiment."
+}
