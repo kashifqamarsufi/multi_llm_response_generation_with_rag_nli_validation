@@ -10,7 +10,21 @@ def tokens(text):
 
 
 def sentences(text):
-    return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
+    claims = []
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        sentence = sentence.strip()
+        if not sentence:
+            continue
+        parts = [part.strip() for part in sentence.split(";")]
+        # Split only explicit named subjects with their own finite verb. Keep
+        # quotation, attribution and conditional scope inside one hypothesis.
+        scoped = re.search(r"""["“”]|\b(if|unless|or|that|according|said|claims|would|could|may|might)\b""",
+                           sentence, re.IGNORECASE)
+        independent = len(parts) > 1 and not scoped and all(
+            re.match(r"^[A-Z][\w-]*(?:\s+[A-Z][\w-]*)*\s+(?:is|are|has|have)\s+\S", p)
+            for p in parts)
+        claims.extend(parts if independent else [sentence])
+    return claims
 
 
 @dataclass(frozen=True)
