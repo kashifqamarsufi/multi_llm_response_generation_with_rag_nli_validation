@@ -1,0 +1,3 @@
+# Byte hashes identify benchmark inputs and raw experimental records.
+*.csv -text
+evaluation/results/** -text
