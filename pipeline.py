@@ -410,6 +410,17 @@ class Pipeline:
         ]
 
         state.synthesis_time = time.time()
+        if synthesis["consensus_score"] is None:
+            state.decision = "FLAG" if self.use_decision_engine else "UNASSESSED"
+            state.decision_probability = None
+            decision = {
+                "action": state.decision,
+                "accepted": False,
+                "reason": "single_generator_no_consensus",
+                "accept_probability": None,
+                "attempt": state.retry_count + 1,
+            }
+            return state, decision, {}, retrieved_context, {}
 
         # =====================================================
         # Store generation statistics

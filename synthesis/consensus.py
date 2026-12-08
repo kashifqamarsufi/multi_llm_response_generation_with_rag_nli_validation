@@ -147,7 +147,7 @@ class Consensus:
 
             scores.append(
 
-                float(np.mean(row))
+                float(np.mean(row)) if row.size else None
 
             )
 
@@ -181,7 +181,7 @@ class Consensus:
 
             np.mean(values)
 
-        )
+        ) if values else None
 
     # -----------------------------------------------------
 

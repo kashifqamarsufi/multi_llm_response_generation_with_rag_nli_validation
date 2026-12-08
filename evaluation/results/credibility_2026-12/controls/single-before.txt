@@ -1,0 +1,39 @@
+FF                                                                       [100%]
+================================== FAILURES ===================================
+____________ test_single_generator_is_flagged_before_proxy_scoring ____________
+research_tests\test_single_generator.py:20: in test_single_generator_is_flagged_before_proxy_scoring
+    state, decision, _, _, _ = asyncio.run(p.execute_once(PipelineState(query="Where?"), "", {}))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\asyncio\runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\KSA\anaconda3\Lib\asyncio\base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+pipeline.py:464: in execute_once
+    validation = self.validator.validate(
+                 ^^^^^^^^^^^^^^
+E   AttributeError: 'Pipeline' object has no attribute 'validator'
+_______________________ test_consensus_requires_a_pair ________________________
+research_tests\test_single_generator.py:31: in test_consensus_requires_a_pair
+    assert c.evaluate({"only":"Paris."})["consensus_score"] is None
+E   assert nan is None
+============================== warnings summary ===============================
+research_tests/test_single_generator.py::test_single_generator_is_flagged_before_proxy_scoring
+research_tests/test_single_generator.py::test_consensus_requires_a_pair
+  D:\RAG-NLI\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+    return _methods._mean(a, axis=axis, dtype=dtype,
+
+research_tests/test_single_generator.py::test_single_generator_is_flagged_before_proxy_scoring
+research_tests/test_single_generator.py::test_consensus_requires_a_pair
+  D:\RAG-NLI\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+    ret = ret.dtype.type(ret / rcount)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED research_tests/test_single_generator.py::test_single_generator_is_flagged_before_proxy_scoring
+FAILED research_tests/test_single_generator.py::test_consensus_requires_a_pair
+2 failed, 4 warnings in 142.45s (0:02:22)
