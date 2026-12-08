@@ -1,0 +1,24 @@
+mkdir -p failed for path C:\Users\KSA\AppData\Local\matplotlib: [WinError 5] Access is denied: 'C:\\Users\\KSA\\AppData\\Local\\matplotlib'
+Matplotlib created a temporary cache directory at C:\Users\KSA\AppData\Local\Temp\matplotlib-8b38m_49 because there was an issue with the default path (C:\Users\KSA\AppData\Local\matplotlib); it is highly recommended to set the MPLCONFIGDIR environment variable to a writable directory, in particular to speed up the import of Matplotlib and to better support multiprocessing.
+
+======================================================================
+TRAINING XGBOOST
+======================================================================
+
+Training Samples : 265
+Positive Samples : 170
+Negative Samples : 95
+scale_pos_weight : 0.56
+
+======================================================================
+TRAINING COMPLETED
+======================================================================
+
+Training Accuracy : 0.9887
+Tree validation accuracy : 0.8736
+Tree validation precision : 0.9032
+Tree validation recall : 0.9180
+Tree validation F1 : 0.9106
+Tree validation ROC-AUC : 0.9130
+Model Saved       : D:\RAG-NLI\audit\credibility-v1\final-src\training\models\xgboost_grouped.pkl
+Importance Graph  : D:\RAG-NLI\audit\credibility-v1\final-src\training\graphs\grouped_feature_importance.png

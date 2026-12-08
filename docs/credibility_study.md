@@ -64,3 +64,11 @@ python -m research.budget_study evaluation/results/local_validation_2026-12-04/p
 ```
 
 The [reviewer procedure](independent_review.md) specifies independent labeling, evidence logging, unresolved judgments and adjudication. The 24 prior pilot labels and 56 comparison labels remain outstanding.
+
+## Full baseline repeat and token budget
+
+The completed CPU repeat used Ollama 0.40.21, the same three model digests and the exact three published input hashes. The baseline checkout was clean at 574f15c. The earlier published service version was 0.40.20. All 56 statuses and 55 response texts matched. One fixed-budget abstention returned different text. This repeat recorded 65 length stops and 21 normal stops in 86 calls. The original run had 65 length stops, 20 normal stops and an HTTP 500. The partial interrupted run is excluded from these counts.
+
+On the first two historical questions, each generator ran at 48 and 160 tokens. None of six short-budget calls stopped normally. At 160 tokens, two stopped normally and four still reached the cap. Median call time rose from 9.74 to 22.42 seconds. This small paired ablation establishes a latency and completion trade-off. It supplies no independent open-ended correctness judgments.
+
+At implementation commit 3e546e1, a clean checkout and freshly installed pinned environment passed 64 tests and four subtests in 37.78 seconds. Rebuilding the grouped XGBoost proxy in that checkout generated local weights for the end-to-end experiment. The training validation metrics describe its historical proxy target.

@@ -1,0 +1,51 @@
+{
+  "inputs": {
+    "questions": "bec36acd38fa8524cf81ea4491754f33da29c34cd497cd1e8657b76acc15b172",
+    "evidence": "33aedda27f131d8969288717e8102595f46f1eefa3edbb7f221b66e23997d535",
+    "development": "a07ab7eaece6e6191982c6aa5f06e2ab50e798e3bfe279aada9e066b90973fe9"
+  },
+  "runtime": {
+    "ollama_version": "0.40.21",
+    "models": {
+      "tinyllama": {
+        "tag": "tinyllama:latest",
+        "digest": "2644915ede352ea7bdfaff0bfac0be74c719d5d5202acb63a6fb095b52f394a4"
+      },
+      "mistral": {
+        "tag": "mistral:latest",
+        "digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf"
+      },
+      "phi3": {
+        "tag": "phi3:latest",
+        "digest": "4f222292793889a9a40a020799cfd28d53f3e01af25d48e06c5e708610fc47e9"
+      }
+    },
+    "missing": []
+  },
+  "nli_model": "D:\\RAG-NLI\\.models\\nli\\6f5cf0a2b59cabb106aca4c287eed12e357e90eb",
+  "python": "3.12.7",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "git_revision": "574f15c230505fba059fd9a885b3667d4a62af5d",
+  "tracked_files_dirty": false,
+  "systems": [
+    "tinyllama",
+    "mistral",
+    "phi3",
+    "single_rag",
+    "single_verified",
+    "adaptive_verified",
+    "fixed_budget_verified"
+  ],
+  "temperature": 0.0,
+  "seed": 42,
+  "num_predict": 48,
+  "scope": "Frozen-evidence inference; retrieval time excluded",
+  "cpu_only_requested": true,
+  "relevance": {
+    "model": "iarfmoose/bert-base-cased-qa-evaluator",
+    "revision": "edfb0e29d78453325a95d9a61d4d26d3598e402b",
+    "span_model": "deepset/minilm-uncased-squad2",
+    "span_revision": "934656cdda79824eabf503ed56e15c01ddbdbe3f",
+    "threshold": 0.5
+  }
+}

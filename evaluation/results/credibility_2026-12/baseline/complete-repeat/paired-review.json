@@ -1,0 +1,25 @@
+{
+  "n": 56,
+  "identical_status": 56,
+  "identical_text": 55,
+  "different_text": [
+    {
+      "system": "fixed_budget_verified",
+      "question_id": "4717035f4d05cf465538336a0d9ace3d3e3e51879f2a6f73772356cf7ab295df",
+      "old_status": "abstained",
+      "new_status": "abstained"
+    }
+  ],
+  "budget": {
+    "48": {
+      "calls": 6,
+      "normal_stops": 0,
+      "median_seconds": 9.742000000002008
+    },
+    "160": {
+      "calls": 6,
+      "normal_stops": 2,
+      "median_seconds": 22.42199999999866
+    }
+  }
+}
